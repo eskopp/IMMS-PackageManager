@@ -1,3 +1,7 @@
+>[!CAUTION]
+>We strongly advise all interested users not to implement it. The project is not finished and has serious security vulnerabilities. We distance ourselves fundamentally from the project and any resulting damage. You are welcome to use the project for your own projects, but this is on your own responsibility. 
+
+
 # Inor
 
 ## Installation
