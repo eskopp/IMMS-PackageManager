@@ -1,6 +1,5 @@
 >[!CAUTION]
->We strongly advise all interested users not to implement it. The project is not finished and has serious security vulnerabilities. We distance ourselves fundamentally from the project and any resulting damage. You are welcome to use the project for your own projects, but this is on your own responsibility. 
-
+>The project was launched as part of the 2022 software project in cooperation between us (students at TU Ilmenau) and IMMS. Due to various problems, the project was never completed. I am now trying to repair and finish the project retrospectively. A timetable is not available. I strongly advise against using the project in its current form. It has serious bugs and security holes. 
 
 # RION
 

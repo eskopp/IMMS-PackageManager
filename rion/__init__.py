@@ -1,18 +1,13 @@
 import sys
-from datetime import datetime
 
-from rion.errors import Errors
 from rion.rion import Rion
+from rion.errors import error_message as error
+
 
 def handler() -> None:
     """
     Manages the command line arguments and distributes them to appropriate commands.
     """
-    # Start time measurement
-    start = datetime.now()
-
-    # Load Error Object
-    errorx = Errors(start)
 
     if len(sys.argv) >= 2:
         # Extract command and flags from the arguments
@@ -49,8 +44,4 @@ def handler() -> None:
         if loader in command_functions:
             command_functions[loader]()
         else:
-            errorx.error_message("no command was found")
-
-    # End Time Management
-    diff = datetime.now() - start
-    print(f"run: {diff.total_seconds()}s")
+            error("Function not found")
