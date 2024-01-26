@@ -1,2 +1,2 @@
 numpy==1.26.3
-Sphinx==0.0.0
+Sphinx==7.2.6
