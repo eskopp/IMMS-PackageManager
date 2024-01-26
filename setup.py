@@ -19,19 +19,19 @@ def def_requirements():
 
 
 setuptools.setup(
-    name="rion",
-    version="v0.2.3",
+    name="XXX",
+    version="v0.0.1", # old: v0.2.3
     description="Package Manager CLI",
-    entry_points={"console_scripts": ["rion=rion:handler"]},
-    data_files=[("man/man1", ["man/rion.1"])],
+    entry_points={"console_scripts": ["XXX=XXX:handler"]},
+    data_files=[("man/man1", ["man/XXX.1"])],
     long_description=read_description(),
     long_description_content_type="text/markdown",
     license="MIT",
-    keywords="Package Manager CLI - rion",
-    url="https://github.com/Riffecs/rion",
-    packages=["rion"],
+    keywords="https://github.com/eskopp/IMMSPackageClient",
+    url="https://github.com/eskopp/IMMSPackageClient",
+    packages=["XXX"],
     install_requires=def_requirements(),
-    python_requires=">=3.2",
+    python_requires=">=3.10", # old >=3.2. Dont support older REEL
     classifiers=[
         "Development Status :: 3 - Alpha",
         "Intended Audience :: Developers",
