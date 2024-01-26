@@ -1,4 +1,4 @@
 numpy==1.22.4
 termcolor==1.1.0
-setuptools==62.3.2
+setuptools==65.5.1
 packaging==21.3
