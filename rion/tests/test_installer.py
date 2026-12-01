@@ -55,6 +55,16 @@ class InstallTests(ManagerCase):
         with self.assertRaises(ResolutionError):
             self.manager.install(["does-not-exist"])
 
+    def test_package_larger_than_the_archive_limit_is_refused_before_any_download(self) -> None:
+        from rion.archive import Limits
+        self.manager.limits = Limits(max_archive_size=100, max_member_size=10**9,
+                                     max_total_size=10**9, max_members=1000)
+        with self.assertRaises(InstallError) as context:
+            self.manager.install(["demo-stdcells"])
+        self.assertIn("limits.max_archive_mb", str(context.exception))
+        self.assertEqual(self.client.downloads, [])
+        self.assertEqual(self.dirs(), [])
+
     def test_dry_run_installs_nothing(self) -> None:
         plan = self.manager.install(["demo-simmodels"], dry_run=True)
         self.assertEqual(len(plan), 3)

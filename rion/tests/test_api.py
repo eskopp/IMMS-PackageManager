@@ -106,8 +106,10 @@ class ApiTests(unittest.TestCase):
         with self.assertRaises(ApiError) as context:
             self.client.download("/file", target, 10_000_000, 1000)
         self.assertEqual(context.exception.code, "download_too_large")
-        with self.assertRaises(ApiError):
+        self.assertIn("announced", context.exception.message)
+        with self.assertRaises(ApiError) as other:
             self.client.download("/file", target, 1000)
+        self.assertIn("limits.max_archive_mb", other.exception.message)
 
     def test_truncated_download_is_detected(self) -> None:
         target = Path(self._tmp.name) / "out.bin"

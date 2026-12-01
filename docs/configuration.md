@@ -78,7 +78,9 @@ the file and the setting. A misspelled setting is never silently ignored.
 
 Booleans accept `true`, `false`, `yes`, `no`, `on`, `off`, `1` and `0`. A leading `~` in a path
 means your home directory. The limits are a safety net against damaged or hostile archives.
-Raise them only when you really install larger packages.
+Raise them only when you really install larger packages. When a limit stops an
+installation, the error message names the setting and its current value, for example
+`Archive member exceeds size limit: 'payload/big' (setting limits.max_file_mb, currently 100 MiB)`.
 
 ## Commands
 
