@@ -1,0 +1,86 @@
+name: inor
+
+on:
+  push:
+    branches: [main]
+    paths: ["inor/**", ".github/workflows/inor.yml"]
+  pull_request:
+    paths: ["inor/**", ".github/workflows/inor.yml"]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Push the image to ghcr.io (requires approval of the 'release' environment)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.10 (minimum supported)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install INOR with test extras (3.10)
+        run: python -m pip install -e "./inor[test]"
+      - name: Run tests (3.10)
+        working-directory: inor
+        run: python -m pytest -q
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install INOR with test extras (3.13)
+        run: python -m pip install -e "./inor[test]"
+      - name: Run tests (3.13)
+        working-directory: inor
+        run: python -m pytest -q
+
+      - name: Build wheel and source distribution
+        run: |
+          python -m pip install build
+          python -m build inor
+
+      - name: Set up QEMU for the arm64 build
+        uses: docker/setup-qemu-action@v3
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build the image for amd64 and arm64 (not pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: inor
+          platforms: linux/amd64,linux/arm64
+          push: false
+
+  publish:
+    # Never runs automatically. Start it by hand and approve the 'release' environment.
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to ghcr.io
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push the multi-architecture image
+        uses: docker/build-push-action@v6
+        with:
+          context: inor
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/inor:latest
