@@ -3,6 +3,7 @@ import os
 import secrets
 import shutil
 import sqlite3
+import time
 from pathlib import Path
 
 from packaging.specifiers import SpecifierSet
@@ -16,6 +17,23 @@ from .lockfile import read_lock, write_lock
 from .resolver import ResolutionItem, ResolutionPlan, Resolver
 
 logger = logging.getLogger("rion")
+
+STAGING_PREFIX = ".staging-"
+OWNER_FILE = ".owner"
+GRACE_SECONDS = 5 * 60
+MAX_STAGING_AGE_SECONDS = 24 * 60 * 60
+
+
+def _process_exists(pid: int) -> bool:
+    if pid == os.getpid():
+        return True
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
 
 
 class PackageManager:
@@ -86,8 +104,10 @@ class PackageManager:
                     f"{item.name} {item.version} is already installed with different "
                     "dependency versions; remove it first")
         self.install_root.mkdir(parents=True, exist_ok=True)
-        staging = self.install_root / f".staging-{secrets.token_hex(8)}"
+        self.remove_stale_staging()
+        staging = self.install_root / f"{STAGING_PREFIX}{secrets.token_hex(8)}"
         staging.mkdir(mode=0o700)
+        (staging / OWNER_FILE).write_text(f"{os.getpid()}\n", encoding="utf-8")
         moved: list[Path] = []
         try:
             prepared = [(item, self._fetch(item, staging)) for item in pending]
@@ -163,6 +183,41 @@ class PackageManager:
                                (row["name"], row["version"]))
         return row["name"], row["version"]
 
+    def stale_staging(self) -> list[Path]:
+        """Staging directories of installations that no longer run (for example after a kill).
+
+        A directory is stale when the process named in its owner file is gone, when it has no
+        usable owner file and is older than a few minutes, or when it is older than a day.
+        Directories of installations that are still running are never listed.
+        """
+        if not self.install_root.is_dir():
+            return []
+        stale: list[Path] = []
+        now = time.time()
+        for path in sorted(self.install_root.glob(f"{STAGING_PREFIX}*")):
+            if not path.is_dir() or path.is_symlink():
+                continue
+            try:
+                age = now - path.stat().st_mtime
+                owner = int((path / OWNER_FILE).read_text(encoding="utf-8").strip())
+            except (OSError, ValueError):
+                if age > GRACE_SECONDS:
+                    stale.append(path)
+                continue
+            if not _process_exists(owner) or age > MAX_STAGING_AGE_SECONDS:
+                stale.append(path)
+        return stale
+
+    def remove_stale_staging(self) -> list[Path]:
+        removed: list[Path] = []
+        for path in self.stale_staging():
+            shutil.rmtree(path, ignore_errors=True)
+            if not path.exists():
+                removed.append(path)
+                logger.warning("rion: removed leftover staging directory %s of an interrupted "
+                               "installation", path)
+        return removed
+
     def check(self) -> list[str]:
         problems: list[str] = []
         installed = {(row["name"], row["version"]) for row in self.database.installed()}
@@ -185,8 +240,9 @@ class PackageManager:
                     problems.append(f"{label}: {link['dep_name']} {link['dep_version']} does not "
                                     f"satisfy {link['specifier']}")
         if self.install_root.is_dir():
-            for stale in sorted(self.install_root.glob(".staging-*")):
-                problems.append(f"leftover staging directory {stale} (interrupted install)")
+            for stale in self.stale_staging():
+                problems.append(f"leftover staging directory {stale} (interrupted install; "
+                                "the next 'rion install' removes it)")
         return problems
 
     def update(self) -> list[tuple[str, str, str]]:
