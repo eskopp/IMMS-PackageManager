@@ -1,9 +1,95 @@
 # IMMS-PackageManager
 
-> [!CAUTION]
-> Ursprünglich 2022 als Studienprojekt an der TU Ilmenau in Kooperation mit dem IMMS gestartet, nie fertiggestellt. Beide Teilprojekte haben laut ihren eigenen READMEs ernsthafte Bugs und Sicherheitslücken — nicht produktiv einsetzen.
+RION is a command-line package manager and INOR is the package server it talks to. Together
+they distribute versioned packages of arbitrary files (libraries, configuration, simulation
+models, hardware descriptions, PDK-like data) with dependency resolution, access control and
+checksum-verified installation.
 
-## Inhalt
+> [!IMPORTANT]
+> **Written with AI assistance.** The current implementation (`rion/`, `inor/`, the tests, the
+> example packages, all documentation including the Lastenheft and Pflichtenheft, and the
+> presentation) was written by the AI model Claude (Anthropic) at the instruction of Erik Skopp.
+> Erik Skopp set the goals, requirements and decisions and steered the work. The code was not
+> written by hand and has not been fully reviewed by a person or audited independently.
+> The 2022 student project in `client/` and `server/` is older and is not AI generated.
 
-- [`server`](server) — Inor, das Server-seitige Gegenstück
-- [`client`](client) — RION, der Client
+> [!NOTE]
+> This re-implementation is an independent effort. It is not commissioned, supported or
+> endorsed by IMMS, and it contains no IMMS-internal or confidential functionality. All
+> example packages are synthetic.
+
+## Two generations in one repository
+
+| | Historical project (2022) | Current implementation |
+|---|---|---|
+| Location | [`client/`](client), [`server/`](server) | [`rion/`](rion), [`inor/`](inor) |
+| Origin | Student software project (TU Ilmenau, in cooperation with IMMS) | Re-implementation of the idea, no code reused |
+| State | Never finished, serious bugs and security holes | First working version, see [Status](#status) |
+| Use | Reference only, **do not deploy** | Usable, see below |
+
+The historical state is frozen at the tag
+[`uni-2022`](https://github.com/eskopp/IMMS-PackageManager/releases/tag/uni-2022).
+The two implementations do not import each other.
+
+## Quick start
+
+Start the server (needs Docker):
+
+```bash
+docker compose up -d
+printf '%s\n' 'choose-a-long-password' | docker compose exec -T inor inor user create --username admin --password-stdin
+```
+
+Install the client and use it:
+
+```bash
+python3 -m pip install ./rion
+rion config set-server http://localhost:8000
+rion login --username admin
+rion search
+```
+
+Try it with the synthetic demo packages:
+
+```bash
+cd examples && ./publish_demo.sh && cd ..
+rion install demo-simmodels demo-flow-config   # two PDK generations side by side
+rion list
+rion check
+```
+
+See [docs/quickstart.md](docs/quickstart.md) for the full walk-through.
+
+## Documentation
+
+| Document | Content |
+|---|---|
+| [docs/quickstart.md](docs/quickstart.md) | Installation and first steps |
+| [docs/architecture.md](docs/architecture.md) | Components, responsibilities, data flow |
+| [docs/package-format.md](docs/package-format.md) | Archive layout and manifest specification |
+| [docs/dependency-resolution.md](docs/dependency-resolution.md) | The dependency policy |
+| [docs/cli.md](docs/cli.md) | `rion` and `inor` command reference |
+| [docs/api.md](docs/api.md) | REST API reference |
+| [docs/security.md](docs/security.md) | Security concept and known limitations |
+| [docs/docker.md](docs/docker.md) | Deployment, HTTPS proxy, backup and restore |
+| [docs/development.md](docs/development.md) | Development, tests, CI |
+| [examples/README.md](examples/README.md) | The synthetic demo packages |
+
+## Status
+
+Working and tested: user and token management, roles plus per-package permissions, publishing
+and downloading, immutable and withdrawable versions, dependency resolution with lockfiles,
+parallel versions, checksum-verified all-or-nothing installation, Docker deployment with
+backup and restore, and an end-to-end test.
+
+Not implemented (see [docs/security.md](docs/security.md) and
+[docs/dependency-resolution.md](docs/dependency-resolution.md) for the reasoning):
+package signatures, multiple servers, an offline cache, project-local environments, login
+rate limiting, backtracking in the resolver. RION is developed and tested on Linux only.
+
+Nothing is published to PyPI or a container registry automatically. The release workflows
+only run when started by hand and approved.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

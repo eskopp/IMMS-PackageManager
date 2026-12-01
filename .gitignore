@@ -34,6 +34,11 @@ build/
 # Jupyter
 .ipynb_checkpoints/
 
+# Build and test artifacts
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
 # LaTeX build leftovers
 *.nav
 *.snm
