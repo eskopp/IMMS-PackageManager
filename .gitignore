@@ -38,3 +38,10 @@ build/
 *.egg-info/
 .pytest_cache/
 .mypy_cache/
+
+# LaTeX build leftovers
+*.nav
+*.snm
+*.vrb
+*.bcf
+*.run.xml

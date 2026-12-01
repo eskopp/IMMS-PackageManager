@@ -1,0 +1,399 @@
+% Präsentation RION und INOR für IMMS, gesetzt mit der Beamer-Vorlage der TU Ilmenau.
+% Übersetzen mit: pdflatex imms-rion-inor.tex (zweimal)
+\documentclass[aspectratio=169]{beamer}
+\usepackage[ngerman]{babel}
+\usepackage[utf8]{inputenc}
+
+\title{RION und INOR}
+\subtitle{Ein Paketmanager mit Client und Server\\[1mm]{\small Software und Folien mit KI-Unterstützung (Claude) erstellt}}
+\author{Erik Skopp}
+\institute{Technische Universität Ilmenau}
+
+\def\titleimage{images/chip.jpg}
+\def\lastimage{images/campus.jpg}
+
+\def\footercontent{\insertsection\ \textbar\ \insertauthor\ \textbar\ mit KI (Claude) erstellt}
+
+\usetheme{TUIl}
+\usetikzlibrary{shapes.geometric, arrows.meta}
+% Logos in der Fußzeile jeder Folie. Das TU-Logo gehört zur Vorlage. Das IMMS-Logo erscheint,
+% sobald die Datei images/imms-logo.pdf, .png oder .jpg vorhanden ist.
+\newcommand{\immslogo}[1]{%
+  \IfFileExists{images/imms-logo.pdf}{\includegraphics[#1]{images/imms-logo.pdf}}{%
+  \IfFileExists{images/imms-logo.png}{\includegraphics[#1]{images/imms-logo.png}}{%
+  \IfFileExists{images/imms-logo.jpg}{\includegraphics[#1]{images/imms-logo.jpg}}{}}}}
+\setbeamertemplate{footline}{
+  \color{TUIl-green}{\rule{\textwidth}{0.3pt}} % Linie
+  \begin{beamercolorbox}[wd=\textwidth, dp=\footerdp, ht=\footerht]{footer}
+    \begin{minipage}[t]{0.07\paperwidth} % Seitenzahl
+      \hspace{7mm}
+      \insertpagenumber
+    \end{minipage}
+    \begin{minipage}[t]{0.43\paperwidth} % Fusszeilentext
+      \footercontent
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{22mm} % IMMS-Logo
+      \vspace{-4.5mm}
+      \immslogo{height=8mm,keepaspectratio}
+    \end{minipage}
+    \begin{minipage}[t]{42mm} % TU-Logo
+      \vspace{-5mm}
+      \includegraphics[scale=.6]{images/tuil-logo.pdf}
+    \end{minipage}
+  \end{beamercolorbox}
+}
+
+\tikzset{
+  flow/.style={rounded corners=2pt, draw=TUIl-blue, fill=TUIl-blue!8, align=center, font=\scriptsize, minimum height=9mm, inner sep=2pt, text width=1.7cm},
+  dec/.style={diamond, aspect=2, draw=TUIl-orange, fill=TUIl-orange!12, align=center, font=\scriptsize, inner sep=1pt, minimum width=1.9cm, minimum height=1.1cm},
+  ok/.style={flow, draw=TUIl-green, fill=TUIl-green!12},
+  bad/.style={flow, draw=red!70!black, fill=red!8},
+  arr/.style={-{Stealth[length=2mm]}, thick, TUIl-blue},
+  lab/.style={font=\tiny, inner sep=1.5pt}
+}
+
+% Die Vorlage definiert kein alertblock-Aussehen, daher hier passend zu den TU-Farben.
+\setbeamercolor{block title alerted}{fg=white,bg=TUIl-orange}
+\setbeamercolor{block body alerted}{fg=TUIl-blue,bg=TUIl-orange!10!bg}
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+\begin{document}
+	\section{Einstieg}
+
+	\titleframe
+
+	\frame{
+		\frametitle{Ausgangslage}
+		\framesubtitle{Vom Studentenprojekt zum Neustart}
+		\begin{columns}[T]
+			\begin{column}{.62\textwidth}
+				\begin{itemize}
+					\item \textbf{2022:} Softwareprojekt an der TU Ilmenau in Kooperation mit IMMS, Ziel war ein eigener Paketmanager
+					\item \textbf{Danach:} nie fertiggestellt, bekannte Bugs und Sicherheitslücken
+					\item \textbf{Jetzt:} Idee behalten, Code neu geschrieben
+					\item Der Altstand bleibt unverändert erhalten (Tag \code{uni-2022}) und wird nicht verwendet
+				\end{itemize}
+			\end{column}
+			\begin{column}{.32\textwidth}
+				\includegraphics[width=\textwidth]{images/chip.jpg}
+			\end{column}
+		\end{columns}
+	}
+
+	\frame{
+		\frametitle{Entstehung dieser Arbeit}
+		\framesubtitle{Mit KI-Unterstützung erstellt}
+		\begin{itemize}
+			\item Die neue Version von RION und INOR wurde von der KI \textbf{Claude} (Anthropic) geschrieben, auf Anweisung von Erik Skopp
+			\item Das betrifft Quelltext, Tests, Beispielpakete, Dokumentation, Lasten- und Pflichtenheft und diese Folien
+			\item Erik Skopp hat Ziele und Anforderungen vorgegeben und die Arbeit gesteuert, er hat den Quelltext nicht von Hand geschrieben
+			\item Alles ist getestet (106 Tests), aber nicht unabhängig geprüft
+			\item Der Stand von 2022 (\texttt{client/}, \texttt{server/}) ist älter und stammt nicht von der KI
+		\end{itemize}
+	}
+
+	\section{Architektur}
+
+	\frame{
+		\frametitle{Zwei Pakete, eine Schnittstelle}
+		\framesubtitle{Client und Server sind unabhängig installierbar}
+		\centering
+		\begin{tikzpicture}[>=stealth, font=\footnotesize,
+			box/.style={rounded corners=3pt, align=left, anchor=north, inner sep=3mm, text width=4.6cm, minimum height=3.3cm}]
+			\node[box, fill=TUIl-orange!20, draw=TUIl-orange] (rion) at (0,0.2) {%
+				{\normalsize\textbf{RION}} \quad Client\\[1mm]
+				CLI und Konfiguration\\ HTTP-Client\\
+				Auflösung und Lockfile\\ Archivprüfung\\ Installer, lokale Datenbank};
+			\node[box, fill=TUIl-green!15, draw=TUIl-green] (inor) at (8.2,0.2) {%
+				{\normalsize\textbf{INOR}} \quad Server\\[1mm]
+				REST-API unter \code{/api/v1}\\ Rollen, Rechte, Audit-Log\\
+				Argon2id, Token-Hashes\\ SQLite und Archivdateien};
+			\draw[<->, very thick, TUIl-blue] (rion.east) -- node[above, align=center] {REST\\über HTTPS} node[below, align=center] {Bearer-\\Token} (inor.west);
+		\end{tikzpicture}
+	}
+
+	\begin{frame}[fragile]
+		\frametitle{Paketformat}
+		\framesubtitle{Ein Archiv mit Manifest, beliebiger Inhalt}
+		\begin{columns}[T]
+			\begin{column}{.42\textwidth}
+\begin{verbatim}
+example-1.0.0.tar.gz
+|-- manifest.json
+|-- LICENSE
+|-- README.md
+`-- payload/
+    `-- example.lib
+\end{verbatim}
+			\end{column}
+			\begin{column}{.5\textwidth}
+\begin{verbatim}
+{
+  "format_version": 1,
+  "name": "example",
+  "version": "1.0.0",
+  "dependencies": {
+    "example-library": ">=1,<2"
+  }
+}
+\end{verbatim}
+			\end{column}
+		\end{columns}
+		\vspace{1mm}
+		\small Versionen nach PEP 440, veröffentlichte Versionen sind unveränderlich, Zurückziehen ist möglich.
+	\end{frame}
+
+
+	\frame{
+		\frametitle{Veröffentlichen}
+		\framesubtitle{Ablauf von \texttt{rion publish}}
+		\centering
+		\resizebox{\textwidth}{!}{%
+		\begin{tikzpicture}
+			\node[font=\scriptsize\bfseries, TUIl-blue, text width=1.3cm] at (-1.9,0) {RION\\Client};
+			\node[flow] (a) at (0,0) {Archiv lokal prüfen};
+			\node[dec] (b) at (2.7,0) {Paket\\da?};
+			\node[flow] (c) at (5.3,0) {Paket anlegen};
+			\node[flow] (d) at (7.8,0) {Archiv hochladen};
+			\draw[arr] (a) -- (b);
+			\draw[arr] (b) -- node[above, lab] {nein} (c);
+			\draw[arr] (c) -- (d);
+			\draw[arr] (b.north) -- ++(0,0.55) -| node[pos=0.25, above, lab] {ja} (d.north);
+			\node[font=\scriptsize\bfseries, TUIl-blue, text width=1.3cm] at (-1.9,-2.3) {INOR\\Server};
+			\node[dec] (e) at (0.6,-2.3) {Recht\\publish?};
+			\node[dec] (f) at (3.6,-2.3) {Archiv\\gültig?};
+			\node[dec] (g) at (6.6,-2.3) {Version\\neu?};
+			\node[ok, text width=2.0cm] (h) at (9.6,-2.3) {In einer Transaktion speichern};
+			\draw[arr] (d.south) -- ++(0,-0.6) -| (e.north);
+			\draw[arr] (e) -- node[above, lab] {ja} (f);
+			\draw[arr] (f) -- node[above, lab] {ja} (g);
+			\draw[arr] (g) -- node[above, lab] {ja} (h);
+			\node[bad, text width=1.0cm, minimum height=6mm] (e2) at (0.6,-3.75) {403};
+			\node[bad, text width=1.0cm, minimum height=6mm] (f2) at (3.6,-3.75) {400};
+			\node[bad, text width=1.0cm, minimum height=6mm] (g2) at (6.6,-3.75) {409};
+			\draw[arr, red!70!black] (e) -- node[right, lab] {nein} (e2);
+			\draw[arr, red!70!black] (f) -- node[right, lab] {nein} (f2);
+			\draw[arr, red!70!black] (g) -- node[right, lab] {nein} (g2);
+			\node[font=\scriptsize, anchor=west, text width=4.2cm] at (8.3,-3.75) {Erfolg: 201 mit SHA-256};
+		\end{tikzpicture}}
+	}
+
+
+	\section{Abhängigkeiten}
+
+	\frame{
+		\frametitle{Eine Auflösung pro Anfrage}
+		\framesubtitle{Parallele Versionen statt stilles Ersetzen}
+		\centering
+		\begin{tikzpicture}[>=stealth, font=\scriptsize, node distance=6mm,
+			pkg/.style={rounded corners=2pt, draw=TUIl-blue, fill=TUIl-blue!10, minimum height=6.5mm, minimum width=3.1cm, align=center}]
+			\node[pkg] (a1) at (0,0) {demo-simmodels 1.0.0};
+			\node[pkg, right=of a1] (a2) {demo-pdk 1.0.0};
+			\node[pkg, right=of a2, fill=TUIl-orange!25, draw=TUIl-orange] (a3) {demo-stdcells 1.1.0};
+			\node[pkg] (b1) at (0,-1.2) {demo-flow-config 1.0.0};
+			\node[pkg, right=of b1] (b2) {demo-pdk 2.0.0};
+			\node[pkg, right=of b2, fill=TUIl-orange!25, draw=TUIl-orange] (b3) {demo-stdcells 2.0.0};
+			\draw[->, TUIl-blue] (a1) -- (a2); \draw[->, TUIl-blue] (a2) -- (a3);
+			\draw[->, TUIl-blue] (b1) -- (b2); \draw[->, TUIl-blue] (b2) -- (b3);
+		\end{tikzpicture}
+		\par\vspace{2mm}
+		\begin{itemize}\small
+			\item Jedes angeforderte Paket bekommt seine eigene Auflösung mit genau einer Version je Name
+			\item Verschiedene Anfragen dürfen verschiedene Versionen derselben Bibliothek wählen
+			\item Konflikte erscheinen vor dem ersten Download, es gibt kein Backtracking
+		\end{itemize}
+	}
+
+
+	\frame{
+		\frametitle{Ablauf einer Installation}
+		\framesubtitle{Ganz oder gar nicht}
+		\centering
+		\resizebox{\textwidth}{!}{%
+		\begin{tikzpicture}
+			\node[flow] (a) at (0,0) {Anforderung auflösen};
+			\node[dec] (b) at (2.7,0) {Konflikt?};
+			\node[flow] (c) at (5.4,0) {Laden ins Staging};
+			\node[dec] (d) at (8.1,0) {Prüfung\\ok?};
+			\node[flow] (e) at (10.8,0) {Entpacken};
+			\node[flow] (f) at (13.2,0) {Einsetzen und eintragen};
+			\node[ok, text width=1.1cm] (g) at (15.3,0) {Fertig};
+			\draw[arr] (a) -- (b);
+			\draw[arr] (b) -- node[above, lab] {nein} (c);
+			\draw[arr] (c) -- (d);
+			\draw[arr] (d) -- node[above, lab] {ja} (e);
+			\draw[arr] (e) -- (f);
+			\draw[arr] (f) -- (g);
+			\node[bad, text width=2.0cm] (x) at (2.7,-2.0) {Abbruch, nichts geladen};
+			\node[bad, text width=2.0cm] (y) at (8.1,-2.0) {Rückbau, nichts bleibt};
+			\draw[arr, red!70!black] (b) -- node[right, lab] {ja} (x);
+			\draw[arr, red!70!black] (d) -- node[right, lab] {nein} (y);
+			\draw[arr, red!70!black, dashed] (f.south) |- node[pos=0.75, above, lab] {Fehler beim Einsetzen} (y.east);
+		\end{tikzpicture}}
+		\par\vspace{2mm}\small Die Prüfung umfasst Größe, SHA-256 und die Struktur des Archivs. Vor dem ersten Download steht der ganze Plan. Bei jedem Fehler wird alles Verschobene und das Staging-Verzeichnis entfernt.
+	}
+
+
+	\section{Sicherheit}
+
+	\frame{
+		\frametitle{Sicherheit von Anfang an}
+		\framesubtitle{Server und Client}
+		\begin{columns}[T]
+			\begin{column}{.46\textwidth}
+				\textbf{Server (INOR)}
+				\begin{itemize}\small
+					\item Passwörter mit Argon2id
+					\item Tokens nur als SHA-256-Hash gespeichert
+					\item Konto und Token bei jeder Anfrage geprüft, Sperrung wirkt sofort
+					\item Audit-Log ohne Passwörter und Tokens
+					\item Rollen plus Rechte pro Paket, Unlesbares meldet 404
+				\end{itemize}
+			\end{column}
+			\begin{column}{.46\textwidth}
+				\textbf{Archive und Client (RION)}
+				\begin{itemize}\small
+					\item Prüfung vor dem Entpacken, Installation ganz oder gar nicht
+					\item Abgelehnt: Traversal, Links, Geräte, doppelte Namen
+					\item Limits für Größe, Prüfsumme SHA-256
+					\item Pakete führen keinen Code aus
+					\item Redirects nie gefolgt, HTTP nur lokal erlaubt
+				\end{itemize}
+			\end{column}
+		\end{columns}
+	}
+
+
+	\frame{
+		\frametitle{Sofortige Sperrung}
+		\framesubtitle{Ein gesperrter Nutzer verliert den Zugriff mit der nächsten Anfrage}
+		\centering
+		\resizebox{\textwidth}{!}{%
+		\begin{tikzpicture}
+			\node[flow, text width=2.2cm] (u) at (0,0) {Nutzer\\(RION)};
+			\node[flow, text width=2.2cm] (s) at (5.5,0) {INOR};
+			\node[flow, text width=2.2cm] (a) at (11,0) {Administrator};
+			\foreach \n in {u,s,a} \draw[dashed, gray] (\n.south) -- ++(0,-4.4);
+			\draw[arr] (0,-1.1) -- node[above, lab] {Anfrage mit Token} (5.5,-1.1);
+			\draw[arr, TUIl-green] (5.5,-1.5) -- node[above, lab] {200 OK} (0,-1.5);
+			\draw[arr] (11,-2.2) -- node[above, lab] {Konto sperren} (5.5,-2.2);
+			\node[flow, text width=2.6cm] at (5.5,-2.85) {Alle Token des Nutzers widerrufen};
+			\draw[arr] (0,-3.6) -- node[above, lab] {Anfrage mit demselben Token} (5.5,-3.6);
+			\draw[arr, red!70!black] (5.5,-4.0) -- node[above, lab] {401} (0,-4.0);
+		\end{tikzpicture}}
+	}
+
+	\begin{frame}[fragile]
+		\frametitle{REST-API}
+		\framesubtitle{20 Endpunkte unter \texttt{/api/v1}, dazu \texttt{/health}}
+		\begin{columns}[T]
+			\begin{column}{.28\textwidth}
+				\textbf{Auth}\\[1mm]
+				{\scriptsize\ttfamily POST /auth/login\\ POST /auth/logout\\ GET /auth/me\par}
+			\end{column}
+			\begin{column}{.34\textwidth}
+				\textbf{Pakete}\\[1mm]
+				{\scriptsize\ttfamily GET /packages\\ POST /packages\\ GET /packages/\{n\}\\ GET .../versions\\ POST .../versions\\ GET .../\{version\}\\ GET .../download\\ DELETE .../\{version\}\par}
+			\end{column}
+			\begin{column}{.32\textwidth}
+				\textbf{Admin}\\[1mm]
+				{\scriptsize\ttfamily /admin/users\\ /admin/tokens\\ /admin/audit\\ /admin/permissions\par}
+			\end{column}
+		\end{columns}
+		\vspace{5mm}
+		\small OpenAPI-Dokumentation automatisch unter \code{/docs}.
+	\end{frame}
+
+	\section{Stand}
+
+	\frame{
+		\frametitle{Qualität und Betrieb}
+		\framesubtitle{Was getestet wurde}
+		\begin{columns}[T]
+			\begin{column}{.46\textwidth}
+				\begin{block}{Tests}
+					\small
+					RION 66, INOR 39 und ein End-to-End-Test, alle grün, auch unter Python 3.10 und 3.13
+				\end{block}
+				\begin{block}{End-to-End}
+					\small
+					Echter Server, echte Kommandos, deaktivierter Nutzer verliert sofort den Zugriff
+				\end{block}
+			\end{column}
+			\begin{column}{.46\textwidth}
+				\begin{block}{Docker}
+					\small
+					Nicht-Root, Healthcheck, Persistenz. Backup, Volume zerstört, Restore: identische Prüfsummen
+				\end{block}
+				\begin{block}{Demo-Pakete}
+					\small
+					Sieben synthetische Pakete mit Zyklus, Konflikt und zwei PDK-Generationen
+				\end{block}
+			\end{column}
+		\end{columns}
+	}
+
+	\frame{
+		\frametitle{Was läuft und was fehlt}
+		\framesubtitle{Ehrlicher Stand}
+		\begin{columns}[T]
+			\begin{column}{.46\textwidth}
+				\begin{block}{Vorhanden}
+					\small
+					\begin{itemize}
+						\item Server mit Rechten, Audit, Migrationen
+						\item Alle 14 Client-Befehle
+						\item Lockfile und parallele Versionen
+					\end{itemize}
+				\end{block}
+			\end{column}
+			\begin{column}{.46\textwidth}
+				\begin{alertblock}{Noch offen}
+					\small
+					\begin{itemize}
+						\item Paketsignaturen
+						\item Mehrere Server, Offline-Cache
+						\item Login-Ratenbegrenzung
+						\item Praxistest auf dem Testserver
+					\end{itemize}
+				\end{alertblock}
+			\end{column}
+		\end{columns}
+	}
+
+	\begin{frame}[fragile]
+		\frametitle{Ausprobieren und nächste Schritte}
+		\framesubtitle{Schnellstart}
+		\begin{columns}[T]
+			\begin{column}{.5\textwidth}
+{\footnotesize
+\begin{verbatim}
+docker compose up -d
+docker compose exec inor \
+  inor user create
+
+pip install ./rion
+rion config set-server URL
+rion login
+rion install demo-simmodels \
+  demo-flow-config
+\end{verbatim}
+}
+			\end{column}
+			\begin{column}{.42\textwidth}
+				\begin{enumerate}\small
+					\item Praxistest auf dem Testserver hinter HTTPS
+					\item Pull Requests prüfen und freigeben
+					\item Signaturen, Cache, mehrere Server prüfen
+				\end{enumerate}
+			\end{column}
+		\end{columns}
+	\end{frame}
+
+	\lastframe	{Vielen Dank für Ihre Aufmerksamkeit!}
+				{Erik Skopp | Technische Universität Ilmenau}
+				{Bilder: Vorlage der TU Ilmenau. Software, Dokumente und Folien wurden mit KI-Unterstützung (Claude, Anthropic) erstellt.}
+
+\end{document}
