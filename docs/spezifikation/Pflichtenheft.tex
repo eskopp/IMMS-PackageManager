@@ -26,7 +26,7 @@ Texte nicht selbst verfasst und noch nicht vollständig geprüft. Der Stand von 
 
 \section{Stand}
 Beschrieben wird der Stand des Repositorys vom \stand. Die beiden Pakete tragen die Version
-0.1.0. Es gibt 106 automatisierte Tests: 66 für RION, 39 für INOR und einen
+0.1.0. Es gibt 137 automatisierte Tests: 97 für RION, 39 für INOR und einen
 End-to-End-Test. Sie laufen unter Python 3.10 und 3.13.
 
 Der beschriebene Stand ist in den Hauptzweig des Repositorys übernommen. Dies ist ein
@@ -107,9 +107,10 @@ LH-F10 & \stE & \cmd{rion update} erfragt die neueste Version jedes installierte
 LH-F11 & \stE & \cmd{rion install --write-lock Datei} schreibt das Abbild, \cmd{rion install --from-lock Datei} liest es wieder ein. & T3, T10\\
 LH-F12 & \stE & Das Lockfile ist byteweise gleich bei gleicher Eingabe, unabhängig von der Reihenfolge der Argumente. Beim Einlesen wird die Prüfsumme jedes Eintrags mit dem Server verglichen, bei Abweichung wird abgelehnt. & T2, T3, T10\\
 LH-F13 & \stE & Der Resolver arbeitet nach der Policy, unterstützt Bereiche, indirekte Abhängigkeiten und Zyklen und meldet Konflikte vor dem ersten Download. Grenze: Er sucht nicht rückwärts (kein Backtracking). & T2, T3\\
-LH-F14 & \stE & \cmd{rion config set-server URL} speichert die Adresse in der Konfigurationsdatei. & T4\\
+LH-F14 & \stE & \cmd{rion config set server.url URL} (oder der Kurzbefehl \cmd{set-server}) speichert die Adresse in der Datei \texttt{config.ini}. & T4\\
 LH-F15 & \stO & RION kennt genau einen Server. & keiner\\
 LH-F16 & \stO & Es gibt keine Verwaltung mehrerer Umgebungen. Getrennte Installationen sind möglich, weil der Installationsort (\cmd{config set-install-root}) und das Zustandsverzeichnis (\cmd{RION\_HOME}) einstellbar sind. & T4 (nur Pfade)\\
+LH-F17 & \stE & Alle Einstellungen stehen in der Datei \texttt{config.ini} im Benutzerverzeichnis: Server, Zeitlimit, Datenverzeichnis, Installationsort, die vier Größengrenzen für Archive und die Ausgabe. \cmd{rion config init} schreibt eine kommentierte Vorlage mit allen Einstellungen und Standardwerten, \cmd{rion config set} ändert einen Wert und lässt alle Kommentare stehen. Vorrang: Kommandozeile, Umgebungsvariable, Datei, Standardwert. Unbekannte Abschnitte oder Einstellungen, falsche Werte und doppelte Zeilen werden mit Dateiname und Einstellung abgelehnt. Das Token liegt getrennt in \texttt{credentials.ini}. Eine alte \texttt{config.json} wird einmal umgezogen. Beschrieben in \texttt{docs/configuration.md}. & T4\\
 \bottomrule
 \end{longtable}
 
@@ -137,7 +138,7 @@ LH-N05 & \stE & Rollen \cmd{admin}, \cmd{maintainer}, \cmd{user}. & T7, T8\\
 LH-N06 & \stE & Paketrechte \cmd{read} und \cmd{publish}. Ein Paket ohne Recht antwortet wie ein nicht vorhandenes (404). Der letzte aktive Administrator kann nicht gesperrt oder herabgestuft werden. & T7, T8, T9\\
 LH-N07 & \stE & Es gibt keinen Endpunkt zur Registrierung und kein Standardkonto. Das erste Konto legt \cmd{inor user create} an und es wird immer Administrator. & T9, T10\\
 LH-N08 & \stE & Das Audit-Log erfasst Anmeldungen (auch gescheiterte), Konten, Token, Rechte, Pakete, Veröffentlichen und Zurückziehen. Passwörter und Token stehen nicht darin. & T7, T8, T9\\
-LH-N09 & \stE & Die Konfigurationsdatei wird atomar mit Rechten 0600 geschrieben. & T4\\
+LH-N09 & \stE & Das Token steht in einer eigenen Datei \texttt{credentials.ini}, die atomar mit Rechten 0600 geschrieben wird. Die Einstellungsdatei \texttt{config.ini} enthält kein Geheimnis. & T4\\
 LH-N10 & \stE & \cmd{inor user}, \cmd{token}, \cmd{permission}, \cmd{audit}. Es gibt keine Weboberfläche. & T9\\
 \bottomrule
 \end{longtable}
@@ -191,7 +192,7 @@ LH-U02 & \stE & Entwickelt und getestet unter Linux. & Manuell\\
 LH-U03 & \stE & RION nutzt außer der Standardbibliothek nur \texttt{packaging}. INOR nutzt \texttt{fastapi}, \texttt{uvicorn}, \texttt{argon2-cffi}, \texttt{python-multipart} und \texttt{packaging}. Die Begründung steht in \texttt{docs/architecture.md}. & Durchsicht\\
 LH-Q01 bis LH-Q08 & \stT & Siehe Kapitel~\ref{kap:qualitaet}. & dort\\
 LH-E01 & \stE & \cmd{mypy --disallow-untyped-defs --disallow-incomplete-defs} meldet keine Befunde. & mypy\\
-LH-E02 & \stE & 66 plus 39 Tests und ein End-to-End-Test. & T1 bis T10\\
+LH-E02 & \stE & 97 plus 39 Tests und ein End-to-End-Test. & T1 bis T10\\
 LH-E03 & \stE & Siehe Abschnitt~\ref{sec:e2e}. Die Reihenfolge weicht an einer Stelle ab. & T10\\
 LH-E04 & \stT & Workflows für RION, INOR und End-to-End. Ein erster Lauf auf Pull Requests ist bestanden. Die Jobs zum Veröffentlichen wurden nie ausgeführt. & CI\\
 LH-E05 & \stE & Veröffentlichen läuft nur bei Handstart mit gesetztem Haken und Freigabe der Umgebung \texttt{release}. & Durchsicht\\
@@ -215,7 +216,7 @@ LH-R03 & \stE & Der Stand von 2022 liegt unverändert unter dem Tag \texttt{uni-
 \cmd{remove} & Eine installierte Version entfernen, mit Schutz für Abhängige & LH-F07\\
 \cmd{update}, \cmd{upgrade} & Neue Versionen anzeigen, neue Versionen neben die alten installieren & LH-F06, F10\\
 \cmd{list}, \cmd{freeze}, \cmd{check} & Installiertes anzeigen, ausgeben, prüfen & LH-F08, F09, F11\\
-\cmd{config} & Server, Installationsort und Erlaubnis für unverschlüsselte Verbindungen & LH-F14, S07\\
+\cmd{config} & Konfigurationsdatei anlegen (\cmd{init}), ihren Ort zeigen (\cmd{path}), Werte lesen und ändern (\cmd{get}, \cmd{set}), wirksame Werte mit Herkunft zeigen (\cmd{show}), dazu die Kurzbefehle \cmd{set-server}, \cmd{set-install-root} und \cmd{allow-insecure} & LH-F14, F17, S07\\
 \cmd{publish} & Archiv hochladen, Paket bei Bedarf anlegen & LH-V01\\
 \bottomrule
 \end{longtable}
@@ -373,7 +374,7 @@ End-to-End-Test mit einem echten Serverprozess und den echten Befehlen. Alle Tes
 T1 & Archivprüfung und Entpacken & 12 & RION\\
 T2 & Auflösung der Abhängigkeiten & 16 & RION\\
 T3 & Installieren, Entfernen, Prüfen, Lockfile, Aktualisieren, Rückbau & 25 & RION\\
-T4 & Konfiguration, Dateirechte, Übertragungsregeln & 4 & RION\\
+T4 & Konfigurationsdatei, Befehle \cmd{rion config}, Token-Datei, Migration, Übertragungsregeln & 35 & RION\\
 T5 & HTTP-Client: Weiterleitungen, Streaming, Abbruch, Upload & 9 & RION\\
 T6 & Hashing, Eingabeprüfung, Datenbank, Migration & 7 & INOR\\
 T7 & Anmeldung, Token, Sperrung, Rollen, Audit & 11 & INOR\\
@@ -381,7 +382,7 @@ T8 & Pakete, Rechte, Archive, Größenlimit, HTTPS-Regel, OpenAPI & 18 & INOR\\
 T9 & Verwaltungs-Kommandozeile & 3 & INOR\\
 T10 & End-to-End & 1 & beide\\
 \midrule
-\multicolumn{2}{@{}l}{\textbf{Summe}} & \textbf{106} & \\
+\multicolumn{2}{@{}l}{\textbf{Summe}} & \textbf{137} & \\
 \bottomrule
 \end{longtable}
 Das vollständige Verzeichnis aller Tests steht in Anhang~B. Es wird aus dem Quelltext erzeugt.
@@ -482,11 +483,11 @@ F0140 & Aktualisieren, alles oder ein Paket & \cmd{rion upgrade}, nur alle angef
 F0150 & Entfernen & \cmd{rion remove} & \stE\\
 F0160 & Handbuchseite \cmd{rion} & keine, ersatzweise \cmd{--help} & \stO\\
 F0170 & Installierte Pakete listen & \cmd{rion list}, \cmd{rion freeze} & \stT\\
-F0180 & Repositories per Konfiguration & \cmd{rion config set-server}, ein Server & \stT\\
+F0180 & Repositories per Konfiguration & \cmd{rion config set server.url}, ein Server & \stT\\
 F0190 & Mehrere Umgebungen & nicht umgesetzt & \stO\\
 F0111 & Prüfen & \cmd{rion check}, nur für alles & \stT\\
 F0121 & Lokale Datenbank aktualisieren & \cmd{rion update} & \stE\\
-F0131 & Anmelden & \cmd{rion login}, Konfigurationsdatei 0600 & \stA\\
+F0131 & Anmelden & \cmd{rion login}, Token in \texttt{credentials.ini} (0600) & \stA\\
 F0210 & Paket hinzufügen & \cmd{rion publish} und Schnittstelle & \stA\\
 F0220 & Neue Version hinzufügen & \cmd{rion publish} & \stA\\
 F0230 & Beschreibung hinzufügen & Manifest und Anlegen & \stT\\

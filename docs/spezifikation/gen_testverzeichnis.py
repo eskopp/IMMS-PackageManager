@@ -8,7 +8,8 @@ GROUPS = [
     ("T1", "rion/tests/test_archive.py", "Archivprüfung und Entpacken (RION)"),
     ("T2", "rion/tests/test_resolver.py", "Auflösung der Abhängigkeiten (RION)"),
     ("T3", "rion/tests/test_installer.py", "Installieren, Entfernen, Prüfen, Lockfile, Aktualisieren (RION)"),
-    ("T4", "rion/tests/test_config.py", "Konfiguration und Übertragungsregeln (RION)"),
+    ("T4", ["rion/tests/test_config.py", "rion/tests/test_cli_config.py"],
+     "Konfigurationsdatei, Befehle rion config, Token-Datei, Migration, Übertragungsregeln (RION)"),
     ("T5", "rion/tests/test_api.py", "HTTP-Client gegen einen lokalen Server (RION)"),
     ("T6", "inor/tests/test_auth.py", "Hashing, Eingabeprüfung und Datenbank (INOR)"),
     ("T7", "inor/tests/test_auth_api.py", "Anmeldung, Token, Sperrung, Rollen, Audit (INOR)"),
@@ -35,17 +36,19 @@ def main() -> None:
     total = 0
     counts = []
     for ident, file, title in GROUPS:
-        classes = tests_of(ROOT / file)
-        count = sum(len(names) for _, names in classes)
+        files = [file] if isinstance(file, str) else list(file)
+        per_file = [(name, tests_of(ROOT / name)) for name in files]
+        count = sum(len(names) for _, classes in per_file for _, names in classes)
         total += count
         counts.append((ident, count))
         lines.append(f"\\subsection*{{{ident}: {title}, {count} Tests}}")
-        lines.append(f"\\texttt{{\\detokenize{{{file}}}}}\\par")
-        lines.append("{\\footnotesize\\begin{verbatim}")
-        for cls, names in classes:
-            lines.append(cls)
-            lines.extend(f"  {name}" for name in names)
-        lines.append("\\end{verbatim}}")
+        for name, classes in per_file:
+            lines.append(f"\\texttt{{\\detokenize{{{name}}}}}\\par")
+            lines.append("{\\footnotesize\\begin{verbatim}")
+            for cls, names in classes:
+                lines.append(cls)
+                lines.extend(f"  {test}" for test in names)
+            lines.append("\\end{verbatim}}")
     lines.append(f"\\textbf{{Summe: {total} Tests}}")
     (Path(__file__).parent / "testverzeichnis.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(total, " ".join(f"{i}={c}" for i, c in counts))
