@@ -85,3 +85,7 @@ packages/<name>-<version>/    one directory per installed version
 8. On any failure, remove what was moved and the staging directory. Nothing is left behind.
 
 RION never executes anything from a package.
+
+---
+
+*This document was written with AI assistance: the AI model Claude (Anthropic) wrote it at the instruction of Erik Skopp.*

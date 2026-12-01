@@ -118,3 +118,7 @@ uvicorn inor.app:create_app --factory --host 127.0.0.1 --port 8000 --proxy-heade
 The CI workflow builds the image for `linux/amd64` and `linux/arm64` to check that both
 build. It does not push anything unless a release is started by hand, see
 [development.md](development.md).
+
+---
+
+*This document was written with AI assistance: the AI model Claude (Anthropic) wrote it at the instruction of Erik Skopp.*

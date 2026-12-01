@@ -70,8 +70,9 @@ approval of the GitHub environment `release`:
   trust this repository first).
 - INOR: pushes `ghcr.io/<owner>/inor:latest` for both architectures.
 
-Configure required reviewers on the `release` environment before using it. These workflows
-were validated for syntax only; they have not been run on GitHub yet.
+Configure required reviewers on the `release` environment before using it. The test and build
+parts of these workflows have run successfully on GitHub, including the amd64 and arm64 image
+build. The `publish` jobs have never been run.
 
 ## Repository layout
 
@@ -84,3 +85,7 @@ docs/            documentation
 client/ server/  historical 2022 project, frozen, do not use
 compose.yaml     INOR deployment
 ```
+
+---
+
+*This document was written with AI assistance: the AI model Claude (Anthropic) wrote it at the instruction of Erik Skopp.*

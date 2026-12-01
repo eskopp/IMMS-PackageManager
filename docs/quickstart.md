@@ -98,3 +98,7 @@ docker compose exec inor inor user disable reader
 
 Disabling a user revokes all their tokens at once. Existing logins stop working with the next
 request.
+
+---
+
+*This document was written with AI assistance: the AI model Claude (Anthropic) wrote it at the instruction of Erik Skopp.*

@@ -67,3 +67,7 @@ audit log without an actor id.
 Package permissions are separate from roles: `read` allows reading, `publish` includes
 reading and allows publishing. A package without any permission for you looks like it does
 not exist (`404`).
+
+---
+
+*This document was written with AI assistance: the AI model Claude (Anthropic) wrote it at the instruction of Erik Skopp.*

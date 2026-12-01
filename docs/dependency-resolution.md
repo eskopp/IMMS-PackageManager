@@ -103,3 +103,7 @@ checksum means something is wrong.
 - The policy has no notion of "one version for the whole machine". If you need that, install
   everything in one command and keep the specifiers aligned.
 - Concurrent `rion` processes on the same install root are not coordinated.
+
+---
+
+*This document was written with AI assistance: the AI model Claude (Anthropic) wrote it at the instruction of Erik Skopp.*

@@ -5,6 +5,14 @@ they distribute versioned packages of arbitrary files (libraries, configuration,
 models, hardware descriptions, PDK-like data) with dependency resolution, access control and
 checksum-verified installation.
 
+> [!IMPORTANT]
+> **Written with AI assistance.** The current implementation (`rion/`, `inor/`, the tests, the
+> example packages, all documentation including the Lastenheft and Pflichtenheft, and the
+> presentation) was written by the AI model Claude (Anthropic) at the instruction of Erik Skopp.
+> Erik Skopp set the goals, requirements and decisions and steered the work. The code was not
+> written by hand and has not been fully reviewed by a person or audited independently.
+> The 2022 student project in `client/` and `server/` is older and is not AI generated.
+
 > [!NOTE]
 > This re-implementation is an independent effort. It is not commissioned, supported or
 > endorsed by IMMS, and it contains no IMMS-internal or confidential functionality. All

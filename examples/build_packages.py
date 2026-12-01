@@ -97,7 +97,7 @@ def build_one(name: str, version: str) -> bytes:
     with gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as compressed:
         with tarfile.open(fileobj=compressed, mode="w", format=tarfile.PAX_FORMAT) as tar:
             _add(tar, "LICENSE", LICENSE.encode())
-            _add(tar, "README.md", f"# {name} {version}\n\n{description}.\n\nSynthetic demo content.\n".encode())
+            _add(tar, "README.md", f"# {name} {version}\n\n{description}.\n\nSynthetic demo content, created with AI assistance (Claude, Anthropic).\n".encode())
             _add(tar, "manifest.json", (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode())
             _add(tar, "payload")
             for filename in sorted(payload):
