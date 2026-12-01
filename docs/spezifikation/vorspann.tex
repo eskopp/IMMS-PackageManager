@@ -42,25 +42,32 @@
 \chead{}
 \ifoot{}
 \cfoot{}
-\ofoot{\scriptsize RION und INOR, Stand \stand}
+\ofoot{\scriptsize RION und INOR, Stand \stand, mit KI-Unterstützung (Claude) erstellt}
 
-\hypersetup{pdfauthor={Erik Skopp}, colorlinks=true, linkcolor=black, urlcolor=black}
+\hypersetup{pdfauthor={Erik Skopp (Projektinitiator)}, pdfsubject={Mit KI-Unterstützung (Claude, Anthropic) erstellt}, colorlinks=true, linkcolor=black, urlcolor=black}
 
 \newcommand{\titelseite}[2]{%
   \begin{titlepage}
     \centering
-    \vspace*{3cm}
+    \includegraphics[height=14mm,keepaspectratio]{images/tuil-logo.pdf}\hfill
+    \includegraphics[height=14mm,keepaspectratio]{images/imms-logo.pdf}\\[2.2cm]
     {\Huge\bfseries #1}\\[6mm]
     {\Large RION und INOR}\\[2mm]
     {\large Paketmanager mit Client und Server}\\[1.5cm]
-    {\normalsize #2}\\[2cm]
+    {\normalsize #2}\\[1.5cm]
     \begin{tabular}{rl}
-      Autor: & Erik Skopp\\[1mm]
+      Projektinitiator: & Erik Skopp\\[1mm]
+      Erstellt mit: & KI-Unterstützung (Claude, Anthropic)\\[1mm]
       Stand: & \stand\\[1mm]
       Version: & \version
     \end{tabular}
     \vfill
-    \parbox{0.85\textwidth}{\small\textit{Hinweis:} Dies ist eine unabhängige Neuimplementierung.
-      Sie entsteht nicht im Auftrag von IMMS oder X-FAB und wird von keiner dieser Stellen
-      unterstützt. Alle Beispieldaten sind synthetisch.}
+    \parbox{0.9\textwidth}{\small
+      \textit{Hinweis zur Entstehung:} Dieses Dokument wurde mit KI-Unterstützung erstellt. Die KI
+      Claude (Anthropic) hat es auf Anweisung von Erik Skopp geschrieben. Dasselbe gilt für den
+      Quelltext, die Tests, die Beispielpakete, die übrige Dokumentation und die Präsentation.\par
+      \smallskip
+      \textit{Hinweis:} Dies ist eine unabhängige Neuimplementierung. Sie entsteht nicht im Auftrag
+      von IMMS oder X-FAB und wird von keiner dieser Stellen unterstützt. Alle Beispieldaten sind
+      synthetisch.}
   \end{titlepage}}

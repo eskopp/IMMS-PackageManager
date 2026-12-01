@@ -16,13 +16,22 @@ ihrem Status, der Umsetzung und dem Nachweis. Wo etwas nicht oder nur teilweise 
 steht das offen da. Kapitel~\ref{kap:abw} fasst die Abweichungen vom Projekt aus 2022
 zusammen.
 
+\section{Entstehung dieses Dokuments}
+Dieses Dokument wurde mit KI-Unterstützung erstellt. Die KI Claude (Anthropic) hat es auf
+Anweisung von Erik Skopp geschrieben. Dasselbe gilt für den Quelltext von RION und INOR, die
+Tests, die Beispielpakete, die übrige Dokumentation und die Präsentation. Erik Skopp hat Ziele,
+Anforderungen und Entscheidungen vorgegeben und die Arbeit angestoßen und begleitet. Er hat diese
+Texte nicht selbst verfasst und noch nicht vollständig geprüft. Der Stand von 2022 in den Ordnern
+\texttt{client/} und \texttt{server/} ist älter und stammt nicht von der KI.
+
 \section{Stand}
 Beschrieben wird der Stand des Repositorys vom \stand. Die beiden Pakete tragen die Version
 0.1.0. Es gibt 106 automatisierte Tests: 66 für RION, 39 für INOR und einen
 End-to-End-Test. Sie laufen unter Python 3.10 und 3.13.
 
-Dies ist ein Entwurf zur Durchsicht. Es gibt keinen externen Auftraggeber, der ihn
-freigegeben hat.
+Der beschriebene Stand liegt in gestapelten Pull Requests und ist noch nicht in den
+Hauptzweig übernommen. Dies ist ein Entwurf zur Durchsicht. Es gibt keinen externen
+Auftraggeber, der ihn freigegeben hat.
 
 \section{Statuswerte}
 \begin{tabularx}{\textwidth}{@{}p{2.2cm}X@{}}
@@ -169,6 +178,8 @@ LH-D02 & \stE & \cmd{/openapi.json} und \cmd{/docs}. & T8\\
 LH-D03 & \stE & Neun englische Dokumente unter \texttt{docs/}, die Beschreibung der Beispiele und je eine Kurzbeschreibung pro Paket. & Durchsicht\\
 LH-D04 & \stO & Es gibt keine Handbuchseiten. Ersatz sind \cmd{--help} und \texttt{docs/cli.md}. & keiner\\
 LH-D05 & \stE & Das README trennt beide Stände und sagt ausdrücklich, dass kein Auftrag und keine Unterstützung von IMMS besteht. & Durchsicht\\
+LH-D06 & \stE & Der Hinweis steht auf den Titelseiten und in den Fußzeilen von Lastenheft, Pflichtenheft und Folien, im README, in den englischen Dokumenten, in den Paket-Beschreibungen, in der Kurzbeschreibung der Python-Pakete \texttt{rion} und \texttt{inor} und in den Beispielpaketen. Der Git-Autor bleibt der Projektinitiator, Co-Autor-Zeilen gibt es nicht, so wurde es verlangt. & Durchsicht\\
+LH-D07 & \stT & Beide Logos stehen auf den Titelseiten von Lastenheft und Pflichtenheft und in der Fußzeile jeder Folie. Sie stehen nicht im README und nicht in den Markdown-Dokumenten, weil das README ausdrücklich sagt, dass kein Auftrag und keine Unterstützung von IMMS besteht. Das IMMS-Logo stammt von der Webseite des Instituts. Ob die Nutzung erlaubt ist, ist nicht geklärt. & Durchsicht\\
 \bottomrule
 \end{longtable}
 
@@ -454,6 +465,7 @@ Stelle gibt es nicht.
   \item \textbf{Praxistest:} Es gab noch keinen Test auf einem echten Server hinter HTTPS mit echten Nutzern.
   \item \textbf{Signaturen, mehrere Server, Zwischenspeicher, Umgebungen:} nicht umgesetzt, Umsetzung nicht entschieden.
   \item \textbf{Rechte am historischen Stand:} Veröffentlichungsrechte, Lizenz und die Grenzen einer möglichen Geheimhaltungsvereinbarung sind ungeklärt. Das Repository ist derzeit öffentlich sichtbar, ebenso die Bilder der Vorlage der Universität in einem offenen Pull Request.
+  \item \textbf{Logos:} Ob die Logos der TU Ilmenau und des IMMS auf diesen Dokumenten und Folien verwendet werden dürfen, ist nicht geklärt. Das Logo der TU stammt aus der Vorlage der Universität, das des IMMS von der Webseite des Instituts.
   \item \textbf{Veröffentlichen:} Die Jobs für PyPI und das Container-Register sind nie gelaufen. Dafür fehlen noch die Umgebung \texttt{release} mit Prüfern und die Registrierung bei PyPI.
   \item \textbf{Fehlende Nachweise:} Siehe Abnahmekriterium~9.
 \end{itemize}
