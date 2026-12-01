@@ -37,12 +37,13 @@ docker compose exec inor inor user create --username reader
 
 ```bash
 python3 -m pip install ./rion
-rion config set-server http://localhost:8000
+rion config set server.url http://localhost:8000
 rion login --username maint
 ```
 
 `rion` refuses plain `http://` for hosts other than `localhost`, `127.0.0.1` and `::1`
-unless you run `rion config allow-insecure on`.
+unless you run `rion config allow-insecure on`. All settings live in one commented file,
+see [configuration.md](configuration.md).
 
 ## 3. Publish packages
 

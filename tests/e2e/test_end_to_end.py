@@ -3,6 +3,7 @@
 Run from the repository root with both packages installed:
     python -m pytest tests/e2e
 """
+import configparser
 import json
 import os
 import socket
@@ -83,8 +84,16 @@ class EndToEnd(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         return result.stdout + result.stderr
 
+    def token_of(self, home: str) -> str | None:
+        parser = configparser.ConfigParser(interpolation=None)
+        path = self.base / home / "credentials.ini"
+        if not path.exists():
+            return None
+        parser.read(path)
+        return parser.get("credentials", "token", fallback=None)
+
     def login(self, home: str, username: str) -> None:
-        self.rion(home, "config", "set-server", self.url)
+        self.rion(home, "config", "set", "server.url", self.url)
         self.rion(home, "login", "--username", username, "--password-stdin", stdin=PASSWORD + "\n")
 
     def test_full_workflow(self) -> None:
@@ -156,7 +165,8 @@ class EndToEnd(unittest.TestCase):
         self.assertIn("All installed packages are consistent", self.rion("reader", "check"))
 
         # 9 and 10: disabling the user kills the existing token at once
-        token = json.loads((self.base / "reader" / "config.json").read_text())["token"]
+        token = self.token_of("reader")
+        self.assertTrue(token)
         request = urllib.request.Request(self.url + "/api/v1/packages/demo-pdk/2.0.0/download",
                                          headers={"Authorization": f"Bearer {token}"})
         self.assertEqual(urllib.request.urlopen(request).status, 200)
@@ -166,8 +176,9 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(denied.exception.code, 401)
         self.assertIn("revoked", self.rion("reader", "whoami", ok=False))
         self.rion("reader", "logout")
-        self.assertNotIn("token", json.loads((self.base / "reader" / "config.json").read_text()))
-        self.rion("reader3", "config", "set-server", self.url)
+        self.assertIsNone(self.token_of("reader"))
+        self.assertNotIn(token, (self.base / "reader" / "config.ini").read_text())
+        self.rion("reader3", "config", "set", "server.url", self.url)
         self.assertIn("disabled", self.rion("reader3", "login", "--username", "reader",
                                             "--password-stdin", stdin=PASSWORD + "\n", ok=False))
 

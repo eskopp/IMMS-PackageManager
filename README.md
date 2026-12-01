@@ -44,7 +44,7 @@ Install the client and use it:
 
 ```bash
 python3 -m pip install ./rion
-rion config set-server http://localhost:8000
+rion config set server.url http://localhost:8000
 rion login --username admin
 rion search
 ```
@@ -69,6 +69,7 @@ See [docs/quickstart.md](docs/quickstart.md) for the full walk-through.
 | [docs/package-format.md](docs/package-format.md) | Archive layout and manifest specification |
 | [docs/dependency-resolution.md](docs/dependency-resolution.md) | The dependency policy |
 | [docs/cli.md](docs/cli.md) | `rion` and `inor` command reference |
+| [docs/configuration.md](docs/configuration.md) | The RION settings file and the credentials file |
 | [docs/api.md](docs/api.md) | REST API reference |
 | [docs/security.md](docs/security.md) | Security concept and known limitations |
 | [docs/docker.md](docs/docker.md) | Deployment, HTTPS proxy, backup and restore |

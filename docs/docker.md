@@ -56,7 +56,7 @@ server {
 }
 ```
 
-Clients then use `rion config set-server https://packages.example.org`.
+Clients then use `rion config set server.url https://packages.example.org`.
 
 ## Backup
 

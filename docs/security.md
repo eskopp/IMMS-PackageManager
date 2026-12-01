@@ -17,8 +17,8 @@
 | Integrity | RION compares size and SHA-256 with the server metadata and rejects a mismatch. Lockfiles pin the checksums |
 | Code execution | RION never runs anything from a package. There are no install scripts |
 | Token leakage | RION does not follow HTTP redirects, so a bearer token cannot be forwarded to another host |
-| Transport | RION refuses plain `http://` except for `localhost`, `127.0.0.1` and `::1`, unless `config allow-insecure on` is set. INOR can enforce HTTPS with `INOR_REQUIRE_HTTPS=true` |
-| Local secrets | The RION config file is written atomically with mode 0600. The INOR database has mode 0600 |
+| Transport | RION refuses plain `http://` except for `localhost`, `127.0.0.1` and `::1`, unless the setting `server.allow_insecure` is switched on. INOR can enforce HTTPS with `INOR_REQUIRE_HTTPS=true` |
+| Local secrets | The login token has its own file, `credentials.ini`, written atomically with mode 0600. The settings file `config.ini` holds no secret and can be shared. The INOR database has mode 0600 |
 | Container | Non-root user (uid 10001), data in a volume, port bound to `127.0.0.1` by default |
 
 ## HTTPS in production
