@@ -1,0 +1,515 @@
+% Pflichtenheft RION und INOR. Übersetzen mit docs/spezifikation/build.sh
+\documentclass[fontsize=11pt,DIV=12,paper=a4,twoside=false,titlepage,numbers=noenddot,headsepline,footsepline]{scrreprt}
+\input{vorspann}
+\newcommand{\umsetzungskopf}{\toprule \textbf{ID} & \textbf{Status} & \textbf{Umsetzung} & \textbf{Nachweis}\\ \midrule \endhead}
+\begin{document}
+\titelseite{Pflichtenheft}{Wie RION und INOR die Anforderungen umsetzen}
+\tableofcontents
+\clearpage
+
+\chapter{Einleitung}
+
+\section{Zweck und Bezug zum Lastenheft}
+Dieses Pflichtenheft beschreibt, wie RION und INOR die Anforderungen des Lastenhefts
+umsetzen. Jede Anforderung des Lastenhefts (Nummern LH-\dots) kommt hier genau einmal vor, mit
+ihrem Status, der Umsetzung und dem Nachweis. Wo etwas nicht oder nur teilweise erfüllt ist,
+steht das offen da. Kapitel~\ref{kap:abw} fasst die Abweichungen vom Projekt aus 2022
+zusammen.
+
+\section{Stand}
+Beschrieben wird der Stand des Repositorys vom \stand. Die beiden Pakete tragen die Version
+0.1.0. Es gibt 106 automatisierte Tests: 66 für RION, 39 für INOR und einen
+End-to-End-Test. Sie laufen unter Python 3.10 und 3.13.
+
+Dies ist ein Entwurf zur Durchsicht. Es gibt keinen externen Auftraggeber, der ihn
+freigegeben hat.
+
+\section{Statuswerte}
+\begin{tabularx}{\textwidth}{@{}p{2.2cm}X@{}}
+  \toprule
+  \stE & Die Anforderung ist umgesetzt und der Nachweis liegt vor.\\
+  \stT & Ein Teil ist umgesetzt. Was fehlt, steht in der Spalte Umsetzung.\\
+  \stA & Die Anforderung wird bewusst anders umgesetzt, als sie ursprünglich gestellt wurde.\\
+  \stO & Die Anforderung ist nicht umgesetzt.\\
+  \bottomrule
+\end{tabularx}
+
+Nachweise verweisen auf Testgruppen (T1 bis T10, siehe Kapitel~\ref{kap:test}) oder auf
+manuelle Prüfungen (Abschnitt~\ref{sec:manuell}). \emph{Entwurf} bedeutet: Die Eigenschaft folgt
+aus dem Aufbau des Programms, es gibt aber keinen eigenen Testfall dafür.
+
+\chapter{Systemüberblick}
+
+\section{Komponenten}
+\begin{center}
+\begin{tikzpicture}[>=stealth, font=\small,
+  box/.style={rounded corners=3pt, align=left, anchor=north, inner sep=3mm, text width=5.2cm, minimum height=3.4cm}]
+  \node[box, fill=orange!15, draw=orange!70!black] (rion) at (0,0) {%
+    \textbf{RION} (Client)\\[1mm]
+    Befehlszeile und Konfiguration\\ HTTP-Client\\ Auflösung und Lockfile\\
+    Archivprüfung\\ Installer, lokale Datenbank};
+  \node[box, fill=teal!12, draw=teal!70!black] (inor) at (8.4,0) {%
+    \textbf{INOR} (Server)\\[1mm]
+    REST-Schnittstelle \texttt{/api/v1}\\ Rollen, Rechte, Audit-Log\\
+    Argon2id, Token-Hashes\\ SQLite und Archivdateien};
+  \draw[<->, very thick] (rion.east) -- node[above, align=center] {REST über HTTPS} node[below, align=center] {Bearer-Token} (inor.west);
+\end{tikzpicture}
+\end{center}
+
+Der Client besteht aus den Teilen Befehlszeile, Konfiguration, HTTP-Kommunikation,
+Auflösung, Lockfile, Archivprüfung, lokale Datenbank und Installer. Der Server besteht aus
+Schnittstelle, Verwaltungsfunktionen, Anmeldung, Datenbank, Manifestprüfung und Einstellungen.
+Beide Pakete sind unabhängig voneinander installierbar. Die genaue Aufteilung steht in
+\texttt{docs/architecture.md}.
+
+\section{Datenhaltung}
+INOR speichert Konten, Token, Pakete, Versionen, Abhängigkeiten, Rechte und das Audit-Log in
+einer SQLite-Datenbank. Die Paketarchive liegen als Dateien daneben. RION speichert die
+installierten Pakete in einer eigenen kleinen SQLite-Datenbank und legt jede Version in ein
+eigenes Verzeichnis \texttt{name-version}.
+
+\section{Ablauf einer Installation}
+\begin{enumerate}
+  \item Versionen der gewünschten Pakete und ihrer Abhängigkeiten beim Server erfragen.
+  \item Alles vollständig auflösen. Bei einem Konflikt endet der Vorgang hier, bevor etwas heruntergeladen wurde.
+  \item Jedes fehlende Archiv in ein Zwischenverzeichnis laden, in Blöcken von 1~MiB, und dabei die Prüfsumme berechnen.
+  \item Größe und SHA-256 mit den Angaben des Servers vergleichen.
+  \item Das Archiv vollständig prüfen und erst dann entpacken, ohne Vorhandenes zu überschreiben.
+  \item Name, Version und Abhängigkeiten im Archiv mit den Angaben des Servers vergleichen.
+  \item Alle Verzeichnisse an ihren Platz verschieben und in einer einzigen Datenbanktransaktion eintragen.
+  \item Bei jedem Fehler alles Verschobene und das Zwischenverzeichnis wieder entfernen.
+\end{enumerate}
+
+\chapter{Umsetzung der Anforderungen}\label{kap:umsetzung}
+
+\section{Pakete nutzen}
+\begin{longtable}{@{}p{1.5cm}p{1.9cm}p{6.2cm}p{4.3cm}@{}}
+\umsetzungskopf
+LH-F01 & \stE & \cmd{rion search [Text]} fragt \cmd{GET /packages} ab. Es erscheinen nur Pakete, für die der Nutzer ein Recht hat, mit Beschreibung. Platzhalterzeichen in der Suche werden wörtlich genommen. & T8, T10\\
+LH-F02 & \stE & \cmd{rion info Name} zeigt Beschreibung, Versionen und deren Abhängigkeiten. Die Schnittstelle liefert dazu Paket, Versionsliste und Versionsdetail mit vollständigem Manifest. & T8, T10\\
+LH-F03 & \stE & \cmd{rion install Anforderung\dots} löst auf, lädt, prüft und installiert alles ganz oder gar nicht. & T3, T10\\
+LH-F04 & \stE & Eine Anforderung wie \cmd{name==1.0.0} oder \cmd{name>=1,<2} wählt eine bestimmte oder eine ältere Version. & T2, T3\\
+LH-F05 & \stE & Jede Version liegt in einem eigenen Verzeichnis. Verschiedene Anfragen dürfen verschiedene Versionen derselben Bibliothek wählen (Abschnitt~\ref{sec:policy}). & T2, T3, T10\\
+LH-F06 & \stT & \cmd{rion upgrade} installiert die neueste Version jedes ausdrücklich angeforderten Pakets neben der alten. Einzelne Pakete lassen sich nicht mit Namen aktualisieren. Die alte Version bleibt, bis sie entfernt wird. & T3\\
+LH-F07 & \stE & \cmd{rion remove Name [Version]} verweigert, solange ein anderes installiertes Paket gegen diese Version aufgelöst wurde. \cmd{--force} überschreibt das, \cmd{rion check} meldet dann den Schaden. Der Pfad wird gegen das erwartete Verzeichnis geprüft, bevor gelöscht wird. & T3, T10\\
+LH-F08 & \stT & \cmd{rion list} zeigt Name, Version und Pfad, markiert angeforderte Pakete. \cmd{rion freeze} gibt \cmd{name==version} aus. Es gibt keinen Filter nach Namen und keine Liste einzelner Funktionen eines Pakets. & T10\\
+LH-F09 & \stT & \cmd{rion check} prüft alle installierten Pakete: Verzeichnis, Manifest, Abhängigkeiten, Versionsbedingungen und liegen gebliebene Zwischenverzeichnisse. Ergebnis 1 bei Befunden. Einzelne Pakete lassen sich nicht gezielt prüfen. & T3, T10\\
+LH-F10 & \stE & \cmd{rion update} erfragt die neueste Version jedes installierten Pakets, speichert sie lokal und zeigt, ob es etwas Neueres gibt. Es wird nichts installiert. & T3\\
+LH-F11 & \stE & \cmd{rion install --write-lock Datei} schreibt das Abbild, \cmd{rion install --from-lock Datei} liest es wieder ein. & T3, T10\\
+LH-F12 & \stE & Das Lockfile ist byteweise gleich bei gleicher Eingabe, unabhängig von der Reihenfolge der Argumente. Beim Einlesen wird die Prüfsumme jedes Eintrags mit dem Server verglichen, bei Abweichung wird abgelehnt. & T2, T3, T10\\
+LH-F13 & \stE & Der Resolver arbeitet nach der Policy, unterstützt Bereiche, indirekte Abhängigkeiten und Zyklen und meldet Konflikte vor dem ersten Download. Grenze: Er sucht nicht rückwärts (kein Backtracking). & T2, T3\\
+LH-F14 & \stE & \cmd{rion config set-server URL} speichert die Adresse in der Konfigurationsdatei. & T4\\
+LH-F15 & \stO & RION kennt genau einen Server. & keiner\\
+LH-F16 & \stO & Es gibt keine Verwaltung mehrerer Umgebungen. Getrennte Installationen sind möglich, weil der Installationsort (\cmd{config set-install-root}) und das Zustandsverzeichnis (\cmd{RION\_HOME}) einstellbar sind. & T4 (nur Pfade)\\
+\bottomrule
+\end{longtable}
+
+\section{Pakete veröffentlichen}
+\begin{longtable}{@{}p{1.5cm}p{1.9cm}p{6.2cm}p{4.3cm}@{}}
+\umsetzungskopf
+LH-V01 & \stE & \cmd{rion publish Archiv} legt das Paket beim ersten Mal an und lädt die Version hoch. Der Ersteller bekommt das Recht zum Veröffentlichen. Alte Versionen bleiben. & T8, T10\\
+LH-V02 & \stT & Eine bestehende Version wird mit Fehler 409 abgelehnt, auch wenn sie nur anders geschrieben ist (\cmd{1.0} gegen \cmd{1.0.0}). Zurückziehen geht über die Schnittstelle (\cmd{DELETE}), die Nummer bleibt vergeben. Einen \cmd{rion}-Befehl zum Zurückziehen gibt es nicht. & T8, T10\\
+LH-V03 & \stT & Die Beschreibung kommt aus dem Manifest oder beim Anlegen. Eine Lizenz liegt als Datei \texttt{LICENSE} im Paket. Es gibt keinen Befehl, die Beschreibung nachträglich zu ändern, und keinen eigenen Lizenzbefehl. & T1, T8\\
+LH-V04 & \stE & Beliebige Dateien liegen unter \texttt{payload/}. Das Format enthält nichts Python-Spezifisches. & T1, T8\\
+LH-V05 & \stE & Der Server verlangt PEP-440-Versionen in normalisierter Schreibweise. RION akzeptiert jede gültige PEP-440-Version. & T8\\
+LH-V06 & \stE & Der Server berechnet SHA-256 beim Hochladen und liefert Prüfsumme und Größe in den Metadaten und im Kopf \texttt{X-Content-SHA256}. Der Client prüft Größe und Prüfsumme. & T3, T5, T8\\
+LH-V07 & \stO & Es gibt keine Signaturen. Die Prüfsummen stammen vom selben Server wie die Archive. Sie schützen vor Beschädigung und, mit Lockfile, vor nachträglich geänderten Versionen, nicht vor einem kompromittierten Server. & keiner\\
+\bottomrule
+\end{longtable}
+
+\section{Benutzer und Rechte}
+\begin{longtable}{@{}p{1.5cm}p{1.9cm}p{6.2cm}p{4.3cm}@{}}
+\umsetzungskopf
+LH-N01 & \stE & Schnittstelle \cmd{/admin/users} und die Befehle \cmd{inor user create}, \cmd{list}, \cmd{disable}, \cmd{enable} und \cmd{role}. & T7, T9\\
+LH-N02 & \stE & Argon2id, mindestens 12 Zeichen, höchstens 1024. Der Benutzername besteht aus 1 bis 64 erlaubten Zeichen. & T6, T7\\
+LH-N03 & \stE & 256 Bit Zufall, nur der SHA-256-Hash wird gespeichert. Ablauf nach \cmd{INOR\_TOKEN\_TTL\_HOURS} (Standard 24). Einzelner Widerruf per Schnittstelle oder \cmd{inor token revoke}. & T6, T7, T9\\
+LH-N04 & \stE & Bei jeder Anfrage werden Token und Konto geprüft. Das Sperren widerruft zusätzlich alle Token. & T7, T10\\
+LH-N05 & \stE & Rollen \cmd{admin}, \cmd{maintainer}, \cmd{user}. & T7, T8\\
+LH-N06 & \stE & Paketrechte \cmd{read} und \cmd{publish}. Ein Paket ohne Recht antwortet wie ein nicht vorhandenes (404). Der letzte aktive Administrator kann nicht gesperrt oder herabgestuft werden. & T7, T8, T9\\
+LH-N07 & \stE & Es gibt keinen Endpunkt zur Registrierung und kein Standardkonto. Das erste Konto legt \cmd{inor user create} an und es wird immer Administrator. & T9, T10\\
+LH-N08 & \stE & Das Audit-Log erfasst Anmeldungen (auch gescheiterte), Konten, Token, Rechte, Pakete, Veröffentlichen und Zurückziehen. Passwörter und Token stehen nicht darin. & T7, T8, T9\\
+LH-N09 & \stE & Die Konfigurationsdatei wird atomar mit Rechten 0600 geschrieben. & T4\\
+LH-N10 & \stE & \cmd{inor user}, \cmd{token}, \cmd{permission}, \cmd{audit}. Es gibt keine Weboberfläche. & T9\\
+\bottomrule
+\end{longtable}
+
+\section{Sicherheit}
+\begin{longtable}{@{}p{1.5cm}p{1.9cm}p{6.2cm}p{4.3cm}@{}}
+\umsetzungskopf
+LH-S01 & \stE & Server und Client prüfen jedes Archiv vollständig, bevor etwas geschrieben wird: keine Verknüpfungen, Geräte, absolute Namen, \cmd{..}, Rückwärtsstriche, doppelte Namen, unerwartete Einträge im Stammverzeichnis. Grenzen für Anzahl und Größe. & T1, T8\\
+LH-S02 & \stE & Entpackt wird in ein leeres Zwischenverzeichnis, Dateien werden nur neu angelegt. Ein vorhandenes fremdes Verzeichnis wird nie überschrieben. & T1, T3\\
+LH-S03 & \stE & Kein Codepfad führt Inhalte eines Pakets aus. & Entwurf\\
+LH-S04 & \stE & Alle Verzeichnisse werden erst verschoben, wenn alle Archive geprüft sind. Bei jedem Fehler wird zurückgebaut. & T3\\
+LH-S05 & \stE & Downloads und Uploads laufen in Blöcken von 1~MiB auf die Festplatte. Die Prüfsumme entsteht dabei. Es gibt keine Messung des Speicherbedarfs. & T5\\
+LH-S06 & \stT & Das Audit-Log ist darauf geprüft. Die Anwendungsprotokolle von RION und INOR schreiben nur Fortschrittsmeldungen. Das ist nicht automatisch getestet. & T7\\
+LH-S07 & \stT & \cmd{INOR\_REQUIRE\_HTTPS=true} lässt INOR alles ablehnen, was nicht über HTTPS kam. Der Standard ist aus. RION verweigert \cmd{http://} außer für \cmd{localhost}, \cmd{127.0.0.1} und \cmd{::1}, solange es nicht ausdrücklich erlaubt wird. Die TLS-Terminierung übernimmt ein vorgeschalteter Proxy. & T4, T8\\
+LH-S08 & \stE & Alle Werte laufen durch Parameter. Die einzige formatierte Anweisung ist die Schemamarke \texttt{PRAGMA user\_version} mit einer Zahl aus dem Programm. & Codeprüfung per Suche\\
+\bottomrule
+\end{longtable}
+
+\section{Betrieb}
+\begin{longtable}{@{}p{1.5cm}p{1.9cm}p{6.2cm}p{4.3cm}@{}}
+\umsetzungskopf
+LH-B01 & \stE & \texttt{compose.yaml} und \texttt{inor/Dockerfile}. & Manuell, siehe \ref{sec:manuell}; CI baut das Image\\
+LH-B02 & \stE & Benutzer \texttt{inor} (uid 10001), Gesundheitsprüfung auf \cmd{/health}. & Manuell\\
+LH-B03 & \stE & Benannter Datenträger \texttt{inor-data}. Daten überstehen Neustart und Wiederherstellung. & Manuell\\
+LH-B04 & \stE & Umgebungsvariablen (Tabelle in \texttt{docs/docker.md}). Das Image enthält keine Zugangsdaten. & Manuell, Durchsicht\\
+LH-B05 & \stE & \texttt{docs/docker.md} beschreibt Sicherung und Wiederherstellung. Der Ablauf wurde ganz durchgespielt. & Manuell\\
+LH-B06 & \stT & Uvicorn läuft mit \cmd{--proxy-headers}, der Server wertet \texttt{X-Forwarded-Proto} aus. Das Beispiel für nginx in der Dokumentation ist nicht getestet. & T8\\
+LH-B07 & \stE & Zwei geordnete Migrationen über \cmd{PRAGMA user\_version}, angewendet in einer Transaktion. Eine neuere Datenbank wird abgelehnt. & T6\\
+LH-B08 & \stE & \cmd{pip install ./rion}. CI baut Wheel und Quellpaket und prüft sie. Auf PyPI ist nichts veröffentlicht. & CI\\
+\bottomrule
+\end{longtable}
+
+\section{Bedienung und Dokumentation}
+\begin{longtable}{@{}p{1.5cm}p{1.9cm}p{6.2cm}p{4.3cm}@{}}
+\umsetzungskopf
+LH-D01 & \stE & Alle erwarteten Fehler enden mit einer Meldung auf der Fehlerausgabe und Ergebnis 1. & T10\\
+LH-D02 & \stE & \cmd{/openapi.json} und \cmd{/docs}. & T8\\
+LH-D03 & \stE & Neun englische Dokumente unter \texttt{docs/}, die Beschreibung der Beispiele und je eine Kurzbeschreibung pro Paket. & Durchsicht\\
+LH-D04 & \stO & Es gibt keine Handbuchseiten. Ersatz sind \cmd{--help} und \texttt{docs/cli.md}. & keiner\\
+LH-D05 & \stE & Das README trennt beide Stände und sagt ausdrücklich, dass kein Auftrag und keine Unterstützung von IMMS besteht. & Durchsicht\\
+\bottomrule
+\end{longtable}
+
+\section{Umgebung, Qualität, Entwicklung und Recht}
+\begin{longtable}{@{}p{1.5cm}p{1.9cm}p{6.2cm}p{4.3cm}@{}}
+\umsetzungskopf
+LH-U01 & \stE & \cmd{requires-python >= 3.10}. Die Tests laufen unter 3.10 und 3.13. & Manuell, CI\\
+LH-U02 & \stE & Entwickelt und getestet unter Linux. & Manuell\\
+LH-U03 & \stE & RION nutzt außer der Standardbibliothek nur \texttt{packaging}. INOR nutzt \texttt{fastapi}, \texttt{uvicorn}, \texttt{argon2-cffi}, \texttt{python-multipart} und \texttt{packaging}. Die Begründung steht in \texttt{docs/architecture.md}. & Durchsicht\\
+LH-Q01 bis LH-Q08 & \stT & Siehe Kapitel~\ref{kap:qualitaet}. & dort\\
+LH-E01 & \stE & \cmd{mypy --disallow-untyped-defs --disallow-incomplete-defs} meldet keine Befunde. & mypy\\
+LH-E02 & \stE & 66 plus 39 Tests und ein End-to-End-Test. & T1 bis T10\\
+LH-E03 & \stE & Siehe Abschnitt~\ref{sec:e2e}. Die Reihenfolge weicht an einer Stelle ab. & T10\\
+LH-E04 & \stT & Workflows für RION, INOR und End-to-End. Ein erster Lauf auf Pull Requests ist bestanden. Die Jobs zum Veröffentlichen wurden nie ausgeführt. & CI\\
+LH-E05 & \stE & Veröffentlichen läuft nur bei Handstart mit gesetztem Haken und Freigabe der Umgebung \texttt{release}. & Durchsicht\\
+LH-E06 & \stE & Zwei \texttt{pyproject.toml}, zwei Pakete. & Durchsicht\\
+LH-E07 & \stE & MIT. & Durchsicht\\
+LH-E08 & \stE & Im Quelltext kommt \cmd{os.chdir} nicht vor. & Codeprüfung per Suche\\
+LH-R01 & \stE & Es gibt keine IMMS- oder X-FAB-spezifischen Funktionen. & Durchsicht\\
+LH-R02 & \stE & Alle Beispielpakete sind erfunden (Verzeichnis \texttt{examples/}). & Durchsicht\\
+LH-R03 & \stE & Der Stand von 2022 liegt unverändert unter dem Tag \texttt{uni-2022}. Die Historie wurde nicht verändert. & Durchsicht\\
+\bottomrule
+\end{longtable}
+
+\chapter{Produktfunktionen}
+
+\section{Befehle von RION}
+\begin{longtable}{@{}p{4.6cm}p{7.2cm}p{2.7cm}@{}}
+\toprule \textbf{Befehl} & \textbf{Wirkung} & \textbf{Anforderung}\\ \midrule \endhead
+\cmd{login}, \cmd{logout}, \cmd{whoami} & Anmelden (Passwort per Eingabe oder \cmd{--password-stdin}), Token widerrufen und vergessen, angemeldeten Nutzer zeigen & LH-N02\\
+\cmd{search}, \cmd{info} & Pakete suchen, Einzelheiten zeigen & LH-F01, F02\\
+\cmd{install} & Auflösen, laden, prüfen, installieren. Mit \cmd{--dry-run}, \cmd{--write-lock}, \cmd{--from-lock} & LH-F03 bis F05, F11, F12, F13\\
+\cmd{remove} & Eine installierte Version entfernen, mit Schutz für Abhängige & LH-F07\\
+\cmd{update}, \cmd{upgrade} & Neue Versionen anzeigen, neue Versionen neben die alten installieren & LH-F06, F10\\
+\cmd{list}, \cmd{freeze}, \cmd{check} & Installiertes anzeigen, ausgeben, prüfen & LH-F08, F09, F11\\
+\cmd{config} & Server, Installationsort und Erlaubnis für unverschlüsselte Verbindungen & LH-F14, S07\\
+\cmd{publish} & Archiv hochladen, Paket bei Bedarf anlegen & LH-V01\\
+\bottomrule
+\end{longtable}
+
+\section{Befehle von INOR}
+\begin{longtable}{@{}p{4.6cm}p{7.2cm}p{2.7cm}@{}}
+\toprule \textbf{Befehl} & \textbf{Wirkung} & \textbf{Anforderung}\\ \midrule \endhead
+\cmd{inor user create} & Konto anlegen, das erste wird Administrator & LH-N01, N07\\
+\cmd{inor user list}, \cmd{disable}, \cmd{enable}, \cmd{role} & Konten anzeigen, sperren, freigeben, Rolle setzen & LH-N01\\
+\cmd{inor token list|revoke} & Token anzeigen (ohne Werte), einzeln widerrufen & LH-N03\\
+\cmd{inor permission grant|revoke|list} & Paketrechte verwalten & LH-N06\\
+\cmd{inor audit list} & Audit-Log lesen & LH-N08\\
+\bottomrule
+\end{longtable}
+
+\section{Schnittstelle}
+Alle Pfade liegen unter \cmd{/api/v1}, außer \cmd{/health}. Es gibt 20 Operationen dort und
+\cmd{/health} ohne Anmeldung.
+
+\begin{longtable}{@{}p{7.1cm}p{7.3cm}@{}}
+\toprule \textbf{Operation} & \textbf{Zugriff}\\ \midrule \endhead
+\cmd{POST /auth/login} & ohne Anmeldung\\
+\cmd{POST /auth/logout}, \cmd{GET /auth/me} & angemeldet\\
+\cmd{GET /packages} & angemeldet, zeigt nur lesbare Pakete\\
+\cmd{POST /packages} & Maintainer oder Administrator\\
+\cmd{GET /packages/\{name\}}, \cmd{GET .../versions}, \cmd{GET .../\{version\}}, \cmd{GET .../download} & Recht \cmd{read} (oder \cmd{publish}) auf das Paket, Administrator immer\\
+\cmd{POST /packages/\{name\}/versions} & Maintainer oder Administrator, plus Recht \cmd{publish} auf das Paket\\
+\cmd{DELETE /packages/\{name\}/\{version\}} & wie das Hochladen: Maintainer oder Administrator, plus Recht \cmd{publish}\\
+\cmd{GET|POST /admin/users}, \cmd{PATCH /admin/users/\{id\}} & Administrator\\
+\cmd{GET /admin/tokens}, \cmd{DELETE /admin/tokens/\{id\}} & Administrator\\
+\cmd{GET /admin/audit} & Administrator\\
+\cmd{GET|POST|DELETE /admin/permissions} & Administrator\\
+\bottomrule
+\end{longtable}
+
+Fehler haben immer die Form \texttt{\{"detail": \{"code": \dots, "message": \dots\}\}}.
+
+\section{Rollen und Rechte}
+\begin{tabularx}{\textwidth}{@{}Xccc@{}}
+\toprule & \textbf{Benutzer} & \textbf{Maintainer} & \textbf{Administrator}\\ \midrule
+Suchen, ansehen, herunterladen & mit Recht & mit Recht & alle\\
+Paket anlegen & nein & ja & ja\\
+Version hochladen oder zurückziehen & nein & mit \cmd{publish} & alle\\
+Konten, Token, Rechte, Audit & nein & nein & ja\\
+\bottomrule
+\end{tabularx}
+
+\chapter{Fachliche Festlegungen}
+
+\section{Paketformat}
+Ein Paket ist ein \texttt{.tar.gz}-Archiv. Pflicht ist genau eine \texttt{manifest.json} im
+Stammverzeichnis, erlaubt sind außerdem \texttt{LICENSE}, \texttt{README.md} und ein
+Verzeichnis \texttt{payload/} mit beliebigem Inhalt. Das Manifest enthält
+\texttt{format\_version} (1), \texttt{name}, \texttt{version}, optional \texttt{description} und
+\texttt{dependencies}. Ein Name besteht aus Kleinbuchstaben, Ziffern, \texttt{\_}, \texttt{-}
+und \texttt{.}. Die vollständige Beschreibung steht in \texttt{docs/package-format.md}.
+
+\section{Dependency Policy}\label{sec:policy}
+Die Policy ist in \texttt{docs/dependency-resolution.md} ausführlich beschrieben. Kurz:
+\begin{enumerate}
+  \item Name und exakte Version bezeichnen genau ein unveränderliches Paket. Namen werden exakt verglichen.
+  \item Versionen und Bereiche folgen PEP~440. Vorabversionen zählen nur, wenn eine Anforderung selbst eine nennt.
+  \item Jedes angeforderte Paket bekommt eine \emph{eigene} Auflösung mit genau einer Version je Name.
+  \item Verschiedene Anfragen sind voneinander unabhängig. Sie dürfen verschiedene Versionen derselben Bibliothek wählen, und beide werden nebeneinander installiert.
+  \item Es gewinnt die höchste passende Version. Es gibt kein Backtracking: Ein späterer Widerspruch wird gemeldet, nicht umgangen.
+  \item Zyklen sind erlaubt.
+  \item Die Auflösung hängt nicht vom lokal Installierten ab und ist deshalb reproduzierbar.
+  \item Wird dasselbe Paket in zwei Anfragen gebraucht, aber mit verschiedenen eigenen Abhängigkeiten, wird abgelehnt.
+  \item Ein Plan entsteht vollständig vor dem ersten Download.
+\end{enumerate}
+Damit ist die Frage beantwortet, wann mehrere Versionen derselben Abhängigkeit gleichzeitig
+installiert sein dürfen: innerhalb einer Anfrage nie, zwischen Anfragen immer. Beispiel: Ein
+Paket für die erste PDK-Generation braucht \texttt{demo-stdcells} 1.x, ein Paket für die zweite
+braucht 2.x. Beide lassen sich in einem Befehl installieren, und es entstehen beide
+Bibliotheksverzeichnisse. RION installiert nur. Welche Version ein Entwurfswerkzeug benutzt, legt
+das Werkzeug fest.
+
+\section{Datenmodell}
+\begin{longtable}{@{}p{3.3cm}p{11.1cm}@{}}
+\toprule \textbf{Tabelle} & \textbf{Inhalt}\\ \midrule \endhead
+\multicolumn{2}{@{}l}{\textit{INOR}}\\
+\texttt{users} & Benutzername, Hash des Passworts, Rolle, Kennzeichen gesperrt, Zeitpunkt der Anlage\\
+\texttt{tokens} & Hash des Tokens, Besitzer, Ablauf, Zeitpunkt des Widerrufs\\
+\texttt{packages} & Name, Beschreibung, Kennzeichen zurückgezogen\\
+\texttt{versions} & Version, SHA-256, Größe, Manifest, Kennzeichen und Zeitpunkt des Zurückziehens\\
+\texttt{dependencies} & Abhängigkeit und Versionsbereich je Version\\
+\texttt{permissions} & Nutzer, Paket, Recht (\texttt{read} oder \texttt{publish})\\
+\texttt{audit\_log} & Handelnder, Aktion, Ziel, Einzelheiten, Zeitpunkt\\
+\multicolumn{2}{@{}l}{\textit{RION}}\\
+\texttt{installed} & Name, Version, Prüfsumme, Pfad, Kennzeichen angefordert, Zeitpunkt\\
+\texttt{links} & Gegen welche Version welcher Abhängigkeit ein installiertes Paket aufgelöst wurde\\
+\texttt{index\_cache} & Neueste bekannte Version je Paket\\
+\bottomrule
+\end{longtable}
+Fremdschlüssel sind eingeschaltet. Zeitstempel sind UTC. Konten werden gesperrt statt gelöscht,
+Versionen werden zurückgezogen statt gelöscht.
+
+\chapter{Sicherheitskonzept}
+Die Maßnahmen stehen in den Tabellen der Anforderungen LH-N und LH-S. Zusätzlich gilt:
+RION folgt keinen Weiterleitungen, damit ein Token nicht an einen anderen Rechner gelangt.
+Die Anmeldung antwortet für unbekannte Nutzer und falsche Passwörter gleich, und für
+unbekannte Nutzer wird ein Scheinhash geprüft, damit die Antwortzeit ähnlich bleibt. Der
+Container läuft ohne Administratorrechte, der Port ist standardmäßig nur lokal erreichbar.
+
+\textbf{Grenzen, die bekannt sind:}
+\begin{itemize}
+  \item Es gibt keine Signaturen (LH-V07). Ein kompromittierter Server könnte Pakete und Prüfsummen gemeinsam austauschen.
+  \item Es gibt keine Begrenzung der Anmeldeversuche. Das soll der Proxy übernehmen.
+  \item Die Größe eines Uploads wird beim Lesen geprüft. Ein Client ohne Längenangabe wird erst danach abgewiesen. Der Proxy sollte die Größe ebenfalls begrenzen.
+  \item Zwei gleichzeitige \cmd{rion}-Prozesse auf demselben Installationsort werden nicht abgestimmt.
+  \item SQLite erlaubt einen Schreibenden gleichzeitig. Das reicht für ein kleines Team.
+  \item Jeder Maintainer kann einen freien Paketnamen belegen.
+  \item Entwickelt und getestet ist nur unter Linux. Das Verhalten von Dateirechten unter Windows ist ungeprüft.
+  \item Die Maßnahmen wurden nur durch die Tests dieses Projekts geprüft, nicht durch eine unabhängige Stelle.
+\end{itemize}
+
+\chapter{Qualitätsziele}\label{kap:qualitaet}
+\begin{longtable}{@{}p{1.5cm}p{3.0cm}p{1.9cm}p{4.0cm}p{3.0cm}@{}}
+\toprule \textbf{ID} & \textbf{Ziel} & \textbf{Status} & \textbf{Maßnahme} & \textbf{Nachweis}\\ \midrule \endhead
+LH-Q01 & Zuverlässigkeit (sehr wichtig) & \stE & Ganz-oder-gar-nicht-Installation, Prüfsummen, Rückbau, Sicherung und Wiederherstellung & T3, Docker manuell\\
+LH-Q02 & Korrektheit (sehr wichtig) & \stE & PEP-440-Ordnung, festgelegte Policy, deterministische Auflösung & T2, T3\\
+LH-Q03 & Benutzer\-freundlichkeit (sehr wichtig) & \stT & Fehlermeldungen nennen die beteiligten Anforderungen, Probelauf ohne Installation (Option dry-run), ein Befehl je Aufgabe. Es gab keine Befragung von Anwendern. & T3, T10\\
+LH-Q04 & Robustheit (wichtig) & \stE & Netzfehler, abgebrochene Downloads und defekte Konfiguration ergeben klare Fehler ohne Reste & T3, T4, T5\\
+LH-Q05 & Effizienz (wichtig) & \stT & Streaming in Blöcken, keine Vollkopie im Speicher. Es gibt keine Leistungsmessung. & T5\\
+LH-Q06 & Kompatibilität (wichtig) & \stT & Reines Python. Getestet unter Arch Linux und in Debian- und Ubuntu-Umgebungen, nicht unter RHEL. & Manuell, CI\\
+LH-Q07 & Portierbarkeit (weniger wichtig) & \stT & Reines Python, aber nur unter Linux geprüft & keiner\\
+LH-Q08 & Echtzeitfähigkeit (weniger wichtig) & entfällt & Für diese Anwendung nicht relevant, keine Maßnahme & keiner\\
+\bottomrule
+\end{longtable}
+
+\chapter{Umgebung}
+\section{Software}
+\begin{itemize}
+  \item Python 3.10 oder neuer. Getestet mit 3.10 und 3.13, entwickelt mit 3.14.
+  \item RION benötigt \texttt{packaging} (ab 24).
+  \item INOR benötigt \texttt{fastapi} (ab 0.115), \texttt{uvicorn} (ab 0.30), \texttt{argon2-cffi} (ab 23.1), \texttt{python-multipart} (ab 0.0.9) und \texttt{packaging} (ab 24).
+  \item Für den Serverbetrieb Docker mit Compose.
+  \item Für die Entwicklung \texttt{git}, \texttt{pytest}, \texttt{mypy}, GitHub Actions und \texttt{pdflatex} für dieses Dokument.
+\end{itemize}
+\section{Hardware}
+Genügend Speicherplatz für die Archive, eine Netzwerkverbindung zwischen Client und Server.
+
+\chapter{Test}\label{kap:test}
+
+\section{Ebenen}
+Es gibt Einzeltests der Bausteine, Tests über die Schnittstelle des Servers mit einem
+Testclient, Tests des HTTP-Clients gegen einen echten lokalen Server und einen
+End-to-End-Test mit einem echten Serverprozess und den echten Befehlen. Alle Tests sind
+\texttt{unittest}-Klassen und laufen mit \texttt{pytest}. Die Tests von RION laufen auch mit
+\cmd{python -m unittest}.
+
+\section{Testgruppen}
+\begin{longtable}{@{}p{1.6cm}p{8.1cm}p{1.7cm}p{2.4cm}@{}}
+\toprule \textbf{Gruppe} & \textbf{Gegenstand} & \textbf{Anzahl} & \textbf{Paket}\\ \midrule \endhead
+T1 & Archivprüfung und Entpacken & 12 & RION\\
+T2 & Auflösung der Abhängigkeiten & 16 & RION\\
+T3 & Installieren, Entfernen, Prüfen, Lockfile, Aktualisieren, Rückbau & 25 & RION\\
+T4 & Konfiguration, Dateirechte, Übertragungsregeln & 4 & RION\\
+T5 & HTTP-Client: Weiterleitungen, Streaming, Abbruch, Upload & 9 & RION\\
+T6 & Hashing, Eingabeprüfung, Datenbank, Migration & 7 & INOR\\
+T7 & Anmeldung, Token, Sperrung, Rollen, Audit & 11 & INOR\\
+T8 & Pakete, Rechte, Archive, Größenlimit, HTTPS-Regel, OpenAPI & 18 & INOR\\
+T9 & Verwaltungs-Kommandozeile & 3 & INOR\\
+T10 & End-to-End & 1 & beide\\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Summe}} & \textbf{106} & \\
+\bottomrule
+\end{longtable}
+Das vollständige Verzeichnis aller Tests steht in Anhang~B. Es wird aus dem Quelltext erzeugt.
+
+\section{End-to-End-Ablauf}\label{sec:e2e}
+Der Test (T10) startet einen echten Server und geht diese Schritte durch:
+\begin{enumerate}
+  \item INOR starten und \cmd{/health} abfragen.
+  \item Administrator anlegen.
+  \item Maintainer und Benutzer anlegen.
+  \item Alle Demo-Pakete mit dem Maintainer veröffentlichen.
+  \item Dem Benutzer Leserechte für alle Pakete außer einem geben.
+  \item Den Benutzer anmelden, suchen, Einzelheiten lesen.
+  \item Zwei Pakete installieren, deren Abhängigkeiten verschiedene Bibliotheksversionen brauchen.
+  \item Die Installation prüfen: Verzeichnisse, Dateiinhalt, \cmd{check}, \cmd{freeze}.
+  \item In einem frischen Zustand dasselbe aus dem Lockfile installieren und vergleichen.
+  \item Ein Paket ohne Leserecht ablehnen lassen (es ist zugleich das Konfliktpaket, abgelehnt wird es hier wegen des fehlenden Rechts), ein Paket mit Zyklus installieren, Entfernen mit Schutz prüfen. Den Konflikt selbst prüft T3.
+  \item Den Benutzer deaktivieren und mit dem alten Token erneut herunterladen: Antwort 401.
+\end{enumerate}
+Gegenüber der Vorgabe im Lastenheft (Schritte Rechte vergeben, dann veröffentlichen) steht das
+Veröffentlichen vor dem Vergeben der Rechte, weil ein Paket zuerst existieren muss, bevor man
+Rechte darauf vergeben kann.
+
+\section{Manuelle Prüfungen}\label{sec:manuell}
+Diese Prüfungen wurden am \stand\ von Hand durchgeführt und sind nicht automatisiert:
+\begin{itemize}
+  \item \textbf{Docker:} Image bauen, Container wird gesund, läuft als uid 10001, der Datenträger ist beschreibbar, die Datenbank hat Rechte 0600, der erste Administrator lässt sich mit \cmd{docker compose exec} anlegen, anonyme Anfragen erhalten 401.
+  \item \textbf{Sicherung und Wiederherstellung:} Sieben Pakete veröffentlichen, installieren, Container neu starten, Sicherung nach \texttt{docs/docker.md} ziehen, Container und Datenträger zerstören, wiederherstellen. Die Prüfsummen der ausgelieferten Pakete waren vorher und nachher gleich, die Neuinstallation war konsistent.
+  \item \textbf{Python-Versionen:} Alle Tests in Containern mit Python 3.10 und 3.13.
+\end{itemize}
+
+\section{Weitere Prüfungen}
+\begin{itemize}
+  \item \textbf{Typen:} \cmd{mypy} mit Pflicht zu Annotationen ohne Befund für beide Pakete.
+  \item \textbf{Aussagekraft des End-to-End-Tests:} Wurde das sofortige Sperren absichtlich ausgebaut, schlug der Test an der erwarteten Stelle fehl. Danach wurde der Ausbau rückgängig gemacht.
+  \item \textbf{Gefundene Fehler:} Das Dockerfile machte das Datenverzeichnis für den Nicht-Root-Nutzer unbeschreibbar. Der Resolver verließ sich auf das Verhalten von Vorabversionen in \texttt{packaging}, das sich zwischen Versionen unterscheidet. Beides ist behoben.
+\end{itemize}
+
+\section{Automatische Läufe}
+Je ein Workflow für RION, INOR und den End-to-End-Test läuft auf GitHub bei Änderungen. Der
+erste Lauf auf Pull Requests ist bestanden, einschließlich des Image-Baus für amd64 und arm64.
+
+\chapter{Abnahme}
+\begin{longtable}{@{}p{0.7cm}p{5.1cm}p{1.9cm}p{6.6cm}@{}}
+\toprule \textbf{Nr.} & \textbf{Kriterium} & \textbf{Status} & \textbf{Beleg}\\ \midrule \endhead
+1 & INOR läuft vollständig über Docker & \stE & Manuell, CI baut das Image\\
+2 & RION ist unabhängig installierbar & \stE & \cmd{pip install ./rion}, CI baut Wheel und Quellpaket\\
+3 & Konten und Rechte verwaltbar & \stE & T7, T8, T9, T10\\
+4 & Pakete veröffentlichen und laden & \stE & T8, T10\\
+5 & Abhängigkeiten richtig aufgelöst & \stE & T2, T3. Grenze: kein Backtracking\\
+6 & Mehrere Versionen parallel & \stE & T2, T3, T10\\
+7 & Sofortige Sperrung von Nutzern und Token & \stE & T7, T10, Prüfung durch absichtliches Ausbauen\\
+8 & Installationen reproduzierbar & \stE & T2, T3, T10\\
+9 & Wesentliche Sicherheitsanforderungen getestet & \stT & Nicht automatisch getestet sind LH-S03 (nur Entwurf), LH-S08 (nur Codeprüfung), die Anwendungsprotokolle von LH-S06, und LH-S07 ist nur teilweise erfüllt\\
+10 & Vollständige Dokumentation & \stE & Neun Dokumente unter \texttt{docs/}. Handbuchseiten fehlen (LH-D04, nur Soll)\\
+11 & End-to-End-Test erfolgreich & \stE & T10, lokal unter 3.10 und 3.13 sowie in CI\\
+\bottomrule
+\end{longtable}
+\textbf{Ergebnis:} Zehn von elf Kriterien sind erfüllt, Kriterium~9 ist teilweise erfüllt. Die
+Version ist damit bis auf diesen Punkt abnahmefähig. Eine Freigabe durch eine dafür zuständige
+Stelle gibt es nicht.
+
+\chapter{Abweichungen vom Projekt 2022}\label{kap:abw}
+\begin{enumerate}
+  \item \textbf{Skripte nach der Installation} (2022: F0110) werden nicht ausgeführt. Aus Paketen läuft nie Code. Das ist eine Sicherheitsentscheidung.
+  \item \textbf{Anmeldung:} Statt \cmd{rion auth -u -p} gibt es \cmd{rion login}. Das Passwort steht so nicht in der Prozessliste oder im Verlauf der Shell. Die Abfrage der Zugangsdaten beim ersten Aufruf entfällt, ein Befehl wie \cmd{search} ohne Anmeldung meldet stattdessen einen Fehler.
+  \item \textbf{Entfernen auf dem Server} (2022: F0250) ist Zurückziehen. Veröffentlichte Versionen sind unveränderlich, das macht Installationen reproduzierbar. Es gibt kein Löschen von Versionen.
+  \item \textbf{Hinzufügen, Veröffentlichen, Sperren} (2022: F0210 bis F0220, F0270, F0280) laufen über \cmd{rion publish} und die Schnittstelle. Die \cmd{inor}-Kommandos dafür entfallen. \cmd{inor} verwaltet Konten, Token, Rechte und Audit.
+  \item \textbf{Signieren} (2022: F0260) ist offen. Es gibt Prüfsummen.
+  \item \textbf{Zielsystem:} Python ab 3.10 statt ab 3.6. RHEL~7 war 2022 das Zielsystem und ist es nicht mehr. Dort ist Python 3.10 nicht ohne Weiteres verfügbar. Ob das Zielsystem noch gebraucht wird, ist offen.
+  \item \textbf{Handbuchseiten} (2022: F0160, F0290) fehlen.
+  \item \textbf{Umgebungen} (2022: F0190) und mehrere Server fehlen.
+  \item \textbf{Aktualisieren:} \cmd{rion update} fragt neue Versionen ab. \cmd{rion upgrade} nimmt keinen Paketnamen.
+  \item \textbf{Organisation:} Das Vorgehensmodell mit Scrum und Teamrollen von 2022 entfällt, das Projekt hat eine Person.
+\end{enumerate}
+
+\chapter{Offene Punkte und Risiken}
+\begin{itemize}
+  \item \textbf{Freigabe:} Es gibt keinen Auftraggeber. Wer Lastenheft und Pflichtenheft fachlich freigibt, ist offen.
+  \item \textbf{Dependency Policy:} Sie wurde im Projekt festgelegt und ist noch nicht von einer zweiten Person bestätigt. Sie ist die wichtigste fachliche Entscheidung.
+  \item \textbf{Praxistest:} Es gab noch keinen Test auf einem echten Server hinter HTTPS mit echten Nutzern.
+  \item \textbf{Signaturen, mehrere Server, Zwischenspeicher, Umgebungen:} nicht umgesetzt, Umsetzung nicht entschieden.
+  \item \textbf{Rechte am historischen Stand:} Veröffentlichungsrechte, Lizenz und die Grenzen einer möglichen Geheimhaltungsvereinbarung sind ungeklärt. Das Repository ist derzeit öffentlich sichtbar, ebenso die Bilder der Vorlage der Universität in einem offenen Pull Request.
+  \item \textbf{Veröffentlichen:} Die Jobs für PyPI und das Container-Register sind nie gelaufen. Dafür fehlen noch die Umgebung \texttt{release} mit Prüfern und die Registrierung bei PyPI.
+  \item \textbf{Fehlende Nachweise:} Siehe Abnahmekriterium~9.
+\end{itemize}
+
+\appendix
+\chapter{Rückverfolgung zu 2022}
+Die Nummern F0110 bis F0290 stammen aus dem Pflichtenheft von 2022.
+\begin{longtable}{@{}p{1.3cm}p{4.0cm}p{5.9cm}p{2.3cm}@{}}
+\toprule \textbf{2022} & \textbf{Inhalt damals} & \textbf{Heute} & \textbf{Status}\\ \midrule \endhead
+F0110 & Installieren mit Abhängigkeiten und Skripten & \cmd{rion install}, ohne Skripte & \stT\\
+F0120 & Suchen & \cmd{rion search} & \stE\\
+F0130 & Information & \cmd{rion info} & \stE\\
+F0140 & Aktualisieren, alles oder ein Paket & \cmd{rion upgrade}, nur alle angeforderten & \stT\\
+F0150 & Entfernen & \cmd{rion remove} & \stE\\
+F0160 & Handbuchseite \cmd{rion} & keine, ersatzweise \cmd{--help} & \stO\\
+F0170 & Installierte Pakete listen & \cmd{rion list}, \cmd{rion freeze} & \stT\\
+F0180 & Repositories per Konfiguration & \cmd{rion config set-server}, ein Server & \stT\\
+F0190 & Mehrere Umgebungen & nicht umgesetzt & \stO\\
+F0111 & Prüfen & \cmd{rion check}, nur für alles & \stT\\
+F0121 & Lokale Datenbank aktualisieren & \cmd{rion update} & \stE\\
+F0131 & Anmelden & \cmd{rion login}, Konfigurationsdatei 0600 & \stA\\
+F0210 & Paket hinzufügen & \cmd{rion publish} und Schnittstelle & \stA\\
+F0220 & Neue Version hinzufügen & \cmd{rion publish} & \stA\\
+F0230 & Beschreibung hinzufügen & Manifest und Anlegen & \stT\\
+F0240 & Lizenz hinzufügen & Datei \texttt{LICENSE} im Paket & \stT\\
+F0250 & Paket entfernen & Version zurückziehen (Schnittstelle) & \stA\\
+F0260 & Paket signieren & nicht umgesetzt & \stO\\
+F0270 & Pakete publizieren & beim Hochladen & \stA\\
+F0280 & Pakete sperren & Zurückziehen (Schnittstelle) & \stA\\
+F0290 & Handbuchseite \cmd{inor} & keine & \stO\\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Musskriterien 2022}}\\
+ & Pakete als Archive über eine Datenbank bereitstellen & SQLite und Archivdateien & \stE\\
+ & Paketliste laden und durchsuchen & \cmd{rion search} & \stE\\
+ & Installieren, auch ältere Versionen & \cmd{rion install name==version} & \stE\\
+ & Aktualisieren, neue Version neben die alte & \cmd{rion upgrade} & \stE\\
+ & Entfernen & \cmd{rion remove} & \stE\\
+ & Befehlszeile & \cmd{rion}, \cmd{inor} & \stE\\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Wunschkriterien 2022}}\\
+ & Pakete signieren & nicht umgesetzt & \stO\\
+ & Prüfsummen anfertigen und übermitteln & SHA-256 in den Metadaten & \stE\\
+ & Signatur und Prüfsumme vor der Installation prüfen & nur die Prüfsumme & \stT\\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Meilensteine 2022}}\\
+ & Installation über \cmd{pip} & lokal ja, auf PyPI nicht veröffentlicht & \stT\\
+ & Datenbanken auf Server und Client, Prüfungen & SQLite auf beiden Seiten, \cmd{rion check} & \stE\\
+ & Erstellen und Verwalten von Sicherheitszertifikaten & nicht umgesetzt & \stO\\
+ & Herunterladen, entpacken, verifizieren & Installer & \stE\\
+ & Auf Aktualisierungen prüfen & \cmd{rion update} & \stE\\
+ & Abhängigkeiten erkennen und verwalten & Resolver, Lockfile & \stE\\
+ & Abbild aller installierten Pakete ausgeben und einlesen & Lockfile, \cmd{rion freeze} & \stE\\
+\bottomrule
+\end{longtable}
+
+\chapter{Testverzeichnis}
+\input{testverzeichnis}
+
+\end{document}

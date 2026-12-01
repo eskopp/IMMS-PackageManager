@@ -1,0 +1,66 @@
+% Gemeinsamer Vorspann für Lastenheft und Pflichtenheft.
+\usepackage[ngerman]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{array, booktabs, longtable, tabularx}
+\usepackage{setspace}
+\usepackage{tikz}
+\usepackage[automark]{scrlayer-scrpage}
+\usepackage[plainpages=false,pdfpagelabels,hypertexnames=false]{hyperref}
+
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+\setlength{\parindent}{0pt}
+\sloppy
+\setlength{\emergencystretch}{3em}
+\setlength{\parskip}{0.6\baselineskip}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\LTpre}{6pt}
+\setlength{\LTpost}{6pt}
+
+\newcommand{\stand}{01.12.2026}
+\newcommand{\version}{0.9 (Entwurf zur Durchsicht)}
+\newcommand{\quotes}[1]{\glqq#1\grqq{}}
+\newcommand{\cmd}[1]{\texttt{#1}}
+
+% Status im Pflichtenheft
+\definecolor{stgruen}{RGB}{0,110,60}
+\definecolor{storange}{RGB}{200,90,0}
+\definecolor{stblau}{RGB}{0,70,140}
+\definecolor{strot}{RGB}{170,20,20}
+\newcommand{\stE}{\textcolor{stgruen}{\textbf{erfüllt}}}
+\newcommand{\stT}{\textcolor{storange}{\textbf{teilweise}}}
+\newcommand{\stA}{\textcolor{stblau}{\textbf{abweichend}}}
+\newcommand{\stO}{\textcolor{strot}{\textbf{offen}}}
+
+\pagestyle{scrheadings}
+\ihead{\headmark}
+\ohead{\pagemark}
+\chead{}
+\ifoot{}
+\cfoot{}
+\ofoot{\scriptsize RION und INOR, Stand \stand}
+
+\hypersetup{pdfauthor={Erik Skopp}, colorlinks=true, linkcolor=black, urlcolor=black}
+
+\newcommand{\titelseite}[2]{%
+  \begin{titlepage}
+    \centering
+    \vspace*{3cm}
+    {\Huge\bfseries #1}\\[6mm]
+    {\Large RION und INOR}\\[2mm]
+    {\large Paketmanager mit Client und Server}\\[1.5cm]
+    {\normalsize #2}\\[2cm]
+    \begin{tabular}{rl}
+      Autor: & Erik Skopp\\[1mm]
+      Stand: & \stand\\[1mm]
+      Version: & \version
+    \end{tabular}
+    \vfill
+    \parbox{0.85\textwidth}{\small\textit{Hinweis:} Dies ist eine unabhängige Neuimplementierung.
+      Sie entsteht nicht im Auftrag von IMMS oder X-FAB und wird von keiner dieser Stellen
+      unterstützt. Alle Beispieldaten sind synthetisch.}
+  \end{titlepage}}

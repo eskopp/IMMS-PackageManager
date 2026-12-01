@@ -1,0 +1,276 @@
+% Lastenheft RION und INOR. Übersetzen mit docs/spezifikation/build.sh
+\documentclass[fontsize=11pt,DIV=12,paper=a4,twoside=false,titlepage,numbers=noenddot,headsepline,footsepline]{scrreprt}
+\input{vorspann}
+\begin{document}
+\titelseite{Lastenheft}{Was RION und INOR leisten sollen}
+\tableofcontents
+\clearpage
+
+\chapter{Einleitung}
+
+\section{Zweck}
+Dieses Lastenheft beschreibt, was der Paketmanager RION und der Paketserver INOR leisten
+sollen. Es sagt, \emph{was} gebraucht wird und \emph{wofür}. Es sagt nicht, wie die Lösung
+gebaut wird. Das steht im Pflichtenheft, das zu diesem Dokument gehört und jede Anforderung
+hier einzeln aufgreift.
+
+\section{Geltungsbereich und Abgrenzung}
+RION ist das Programm auf dem Rechner der Anwenderin oder des Anwenders. INOR ist der
+Server, bei dem die Pakete liegen. Zusammen sollen sie Pakete mit beliebigem Inhalt verteilen,
+zum Beispiel Bibliotheken, Konfigurationsdateien, Simulationsmodelle, Hardwarebeschreibungen
+und Daten, die einem Process Design Kit (PDK) ähneln.
+
+Dies ist eine unabhängige Neuimplementierung einer Idee aus einem Studierendenprojekt von
+2022. Sie entsteht nicht im Auftrag von IMMS oder X-FAB und wird von keiner dieser Stellen
+unterstützt. Es werden keine vertraulichen oder durch eine Geheimhaltungsvereinbarung
+geschützten Funktionen umgesetzt. Alle Beispielpakete sind selbst erfunden.
+
+\section{Herkunft der Anforderungen}
+Es gibt keinen Auftraggeber, der dieses Lastenheft vorgegeben hat. Die Anforderungen stammen
+aus drei Quellen, die in jeder Zeile der Tabellen in Kapitel~\ref{kap:anf} genannt werden:
+
+\begin{description}
+  \item[Quelle 2022] Das Pflichtenheft des Softwareprojekts von 2022. Es steht im Git-Verlauf
+    dieses Repositorys (Commit \texttt{00819c8}, Mai 2022). Aus ihm stammen die Musskriterien,
+    die Wunschkriterien, die Funktionen mit den Nummern F0110 bis F0290, die
+    Qualitätsziele und die Meilensteine.
+  \item[Quelle Neustart] Der Arbeitsauftrag des Projektinitiators Erik Skopp für die
+    Neuimplementierung, mit Entwicklungsprinzipien, Sicherheitsanforderungen und elf
+    Abnahmekriterien.
+  \item[Quelle Entscheidung] Festlegungen, die während der Arbeit getroffen wurden und die
+    vorher offen waren. Die wichtigste ist die Dependency Policy (Pflichtenheft,
+    Abschnitt \quotes{Dependency Policy}).
+\end{description}
+
+\section{Priorisierung}
+\begin{description}
+  \item[Muss] Ohne diese Anforderung ist das Produkt nicht brauchbar. Sie wird abgenommen.
+  \item[Soll] Sie ist wichtig und wird umgesetzt, sofern nichts Wichtigeres dagegen steht.
+  \item[Wunsch] Sie ist nützlich, aber für die erste Version nicht verlangt.
+\end{description}
+
+\section{Begriffe}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}p{3.2cm}X@{}}
+  \toprule
+  Paket & Ein Archiv (\texttt{.tar.gz}) mit einer Beschreibungsdatei \texttt{manifest.json} und beliebigen Dateien. \\
+  Version & Eine Ausgabe eines Pakets mit einer Nummer nach PEP~440, zum Beispiel \texttt{1.4.0}. \\
+  Abhängigkeit & Ein anderes Paket, das ein Paket braucht, mit einem erlaubten Versionsbereich. \\
+  Auflösung & Das Bestimmen aller Pakete und Versionen, die für eine Installation nötig sind. \\
+  Lockfile & Eine Datei, die genau festhält, welche Versionen mit welchen Prüfsummen installiert werden. \\
+  Prüfsumme & Ein Zahlenwert (SHA-256), der sich ändert, sobald sich eine Datei ändert. \\
+  Token & Ein geheimer Zugangsschlüssel, den der Server nach der Anmeldung ausstellt. \\
+  Rolle & Administrator, Maintainer oder Benutzer. Sie bestimmt, was jemand verwalten darf. \\
+  Paketrecht & Ein Recht für ein einzelnes Paket: lesen oder veröffentlichen. \\
+  Zurückziehen & Eine Version wird unsichtbar und nicht mehr ladbar. Ihre Nummer bleibt vergeben. \\
+  PDK & Process Design Kit, eine Sammlung technologiespezifischer Daten für den Entwurf integrierter Schaltungen. \\
+  \bottomrule
+\end{tabularx}
+
+\chapter{Ausgangssituation und Ziele}
+
+\section{Problem}
+Im Projekt von 2022 wurden Pakete von Hand über eine Weboberfläche heruntergeladen, von Hand
+installiert und von Hand aktualisiert. Das war unübersichtlich, fehleranfällig und
+uneinheitlich, kostete viel Zeit und verlangte viel Handarbeit auf Server- und Clientseite.
+Fehler bei der Installation von PDK-Paketen können im schlimmsten Fall zu einer falschen
+Funktion eines Chips führen.
+
+\section{Historischer Stand}
+Das Projekt von 2022 wurde nicht fertiggestellt und hat bekannte Fehler und
+Sicherheitslücken. Der Stand ist als Tag \texttt{uni-2022} eingefroren und liegt unverändert in
+den Ordnern \texttt{client/} und \texttt{server/}. Er wird nicht weiterverwendet.
+
+\section{Ziel}
+Eine kleine, verständliche, sichere und tatsächlich funktionierende Paketverwaltung. Sie soll
+die Handarbeit ersetzen, Fehler bei der Installation verhindern und es erlauben, mehrere
+Versionen derselben Bibliothek gleichzeitig zu nutzen. Sie soll ausdrücklich kein
+unnötig komplexes Unternehmenssystem werden.
+
+\chapter{Anwendung}
+
+\section{Nutzergruppen}
+\begin{description}
+  \item[Benutzer] sucht Pakete, liest Informationen, lädt Pakete herunter und installiert sie.
+  \item[Maintainer] veröffentlicht neue Pakete und neue Versionen, zieht Versionen zurück und
+    verwaltet die ihm zugewiesenen Pakete.
+  \item[Administrator] legt Konten an, sperrt sie, vergibt Rollen und Paketrechte, widerruft
+    Token und liest das Audit-Log.
+\end{description}
+
+\section{Betriebsbedingungen}
+RION wird mit \texttt{pip} installiert und läuft unabhängig von anderen Systemen. INOR läuft
+als Docker-Container. Wer RION benutzt, weiß, welches Paket installiert oder verwaltet werden
+soll. Die Bedienung erfolgt über die Kommandozeile. Es gibt keine Weboberfläche.
+
+\chapter{Anforderungen}\label{kap:anf}
+
+Die Spalte \emph{Herkunft} nennt die Quelle (Kapitel~1). Bei Quelle 2022 steht, falls es sie
+gab, die damalige Funktionsnummer.
+
+\section{Pakete nutzen}
+\begin{longtable}{@{}p{1.5cm}p{8.4cm}p{1.4cm}p{3.1cm}@{}}
+\toprule \textbf{ID} & \textbf{Anforderung} & \textbf{Prio} & \textbf{Herkunft}\\ \midrule \endhead
+LH-F01 & Pakete durchsuchen. Zu jedem Treffer wird eine kurze Beschreibung angezeigt. & Muss & 2022, F0120\\
+LH-F02 & Einzelheiten zu einem Paket abrufen, mindestens die Versionen und deren Abhängigkeiten. & Muss & 2022, F0130\\
+LH-F03 & Ein Paket samt allen Abhängigkeiten mit einem Befehl installieren. & Muss & 2022, F0110\\
+LH-F04 & Auch ältere Versionen eines Pakets installieren können. & Muss & 2022, Musskriterium\\
+LH-F05 & Mehrere Versionen desselben Pakets gleichzeitig installiert haben. Nichts wird stillschweigend ersetzt. & Muss & 2022, Musskriterium\\
+LH-F06 & Installierte Pakete aktualisieren. Die neue Version wird neben der alten installiert. & Muss & 2022, F0140\\
+LH-F07 & Eine installierte Version entfernen. Das Entfernen darf keine Abhängigkeit unbemerkt zerstören. & Muss & 2022, F0150\\
+LH-F08 & Die installierten Pakete anzeigen. & Muss & 2022, F0170\\
+LH-F09 & Prüfen, ob die installierten Pakete vollständig und miteinander verträglich sind. & Muss & 2022, F0111\\
+LH-F10 & Sich über neuere Versionen informieren, ohne etwas zu installieren. & Soll & 2022, F0121\\
+LH-F11 & Ein Abbild aller installierten Pakete mit ihren Abhängigkeiten ausgeben und wieder einlesen. & Muss & 2022, Meilenstein\\
+LH-F12 & Eine Installation nach einem Abbild liefert immer denselben Stand. Veränderte Pakete werden abgelehnt. & Muss & Neustart\\
+LH-F13 & Abhängigkeiten vor der Installation vollständig auflösen, mit Versionsbereichen, indirekten Abhängigkeiten und Zyklen. Ein Konflikt wird gemeldet, bevor etwas heruntergeladen wird. & Muss & Neustart, Entscheidung\\
+LH-F14 & Die Adresse des Servers ist einstellbar. & Soll & 2022, F0180\\
+LH-F15 & Mehrere Server gleichzeitig nutzen. & Wunsch & Neustart\\
+LH-F16 & Mehrere getrennte Umgebungen verwalten. & Soll & 2022, F0190\\
+\bottomrule
+\end{longtable}
+
+\section{Pakete veröffentlichen}
+\begin{longtable}{@{}p{1.5cm}p{8.4cm}p{1.4cm}p{3.1cm}@{}}
+\toprule \textbf{ID} & \textbf{Anforderung} & \textbf{Prio} & \textbf{Herkunft}\\ \midrule \endhead
+LH-V01 & Ein berechtigter Nutzer kann ein neues Paket anlegen und neue Versionen hochladen. Alte Versionen bleiben erhalten. & Muss & 2022, F0210, F0220\\
+LH-V02 & Veröffentlichte Versionen sind unveränderlich. Eine Version kann zurückgezogen werden. & Muss & Neustart, 2022 F0250, F0280\\
+LH-V03 & Ein Paket hat eine Beschreibung und kann eine Lizenz mitführen. & Soll & 2022, F0230, F0240\\
+LH-V04 & Das Paketformat nimmt beliebige Dateien auf und ist nicht auf Python beschränkt. & Muss & Neustart\\
+LH-V05 & Versionsnummern folgen einem festgelegten Standard (PEP~440). & Muss & Neustart\\
+LH-V06 & Der Server berechnet Prüfsummen und liefert sie dem Client. Der Client prüft sie vor der Installation. & Soll & 2022, Wunschkriterium\\
+LH-V07 & Pakete werden kryptografisch signiert und vor der Installation geprüft. & Wunsch & 2022, Wunschkriterium, F0260\\
+\bottomrule
+\end{longtable}
+
+\section{Benutzer und Rechte}
+\begin{longtable}{@{}p{1.5cm}p{8.4cm}p{1.4cm}p{3.1cm}@{}}
+\toprule \textbf{ID} & \textbf{Anforderung} & \textbf{Prio} & \textbf{Herkunft}\\ \midrule \endhead
+LH-N01 & Der Administrator kann Konten anlegen, sperren, wieder freigeben und ihre Rolle ändern. & Muss & Neustart\\
+LH-N02 & Anmeldung mit Benutzername und Passwort. Das Passwort hat mindestens 12 Zeichen und wird nur als Argon2id-Hash gespeichert. & Muss & Neustart, 2022 F0131\\
+LH-N03 & Der Zugang erfolgt über Token, die der Server verwaltet. Sie sind zufällig, werden nur als Hash gespeichert, laufen ab und lassen sich einzeln widerrufen. & Muss & Neustart\\
+LH-N04 & Ein gesperrter Nutzer verliert den Zugriff sofort, auch mit bereits ausgestellten Token. & Muss & Neustart\\
+LH-N05 & Es gibt drei Rollen: Administrator, Maintainer, Benutzer. & Muss & Neustart\\
+LH-N06 & Zusätzlich gibt es Paketrechte (lesen, veröffentlichen). Eine Rolle allein gibt keinen Zugriff auf ein Paket. & Muss & Neustart\\
+LH-N07 & Keine öffentliche Registrierung und keine voreingestellten Passwörter. Der erste Administrator wird interaktiv angelegt. & Muss & Neustart\\
+LH-N08 & Sicherheitsrelevante Aktionen werden protokolliert, ohne Passwörter und Token. & Muss & Neustart\\
+LH-N09 & Zugangsdaten auf dem Client sind nur für den Besitzer lesbar. & Muss & Neustart, 2022 F0131\\
+LH-N10 & Der Administrator verwaltet Nutzer, Token, Rechte und Audit-Log über eine Kommandozeile. Es gibt keine Weboberfläche. & Muss & Neustart\\
+\bottomrule
+\end{longtable}
+
+\section{Sicherheit}
+\begin{longtable}{@{}p{1.5cm}p{8.4cm}p{1.4cm}p{3.1cm}@{}}
+\toprule \textbf{ID} & \textbf{Anforderung} & \textbf{Prio} & \textbf{Herkunft}\\ \midrule \endhead
+LH-S01 & Archive werden vor dem Entpacken vollständig geprüft. Pfadumgehung, Verknüpfungen, Gerätedateien, doppelte Namen und zu große Archive werden abgelehnt. & Muss & Neustart\\
+LH-S02 & Es wird nur in ein Zwischenverzeichnis entpackt. Vorhandenes wird nie überschrieben. & Muss & Neustart\\
+LH-S03 & Aus Paketen wird nie Code ausgeführt. Es gibt keine Installationsskripte. & Muss & Neustart\\
+LH-S04 & Eine Installation gelingt ganz oder gar nicht. Nach einem Fehler oder Abbruch bleibt nichts Halbfertiges zurück. & Muss & Neustart\\
+LH-S05 & Große Pakete werden gestreamt und nicht vollständig im Arbeitsspeicher gehalten. & Muss & Neustart\\
+LH-S06 & Passwörter und Token erscheinen in keinem Protokoll. & Muss & Neustart\\
+LH-S07 & Im Produktivbetrieb läuft die Übertragung nur über HTTPS. Der Client schickt Zugangsdaten nicht unverschlüsselt an fremde Rechner. & Muss & Neustart\\
+LH-S08 & Alle SQL-Abfragen sind parametrisiert. & Muss & Neustart\\
+\bottomrule
+\end{longtable}
+
+\section{Betrieb}
+\begin{longtable}{@{}p{1.5cm}p{8.4cm}p{1.4cm}p{3.1cm}@{}}
+\toprule \textbf{ID} & \textbf{Anforderung} & \textbf{Prio} & \textbf{Herkunft}\\ \midrule \endhead
+LH-B01 & INOR läuft als Docker-Container und startet mit \texttt{docker compose up -d}. & Muss & Neustart\\
+LH-B02 & Der Container läuft ohne Administratorrechte und hat eine Gesundheitsprüfung. & Muss & Neustart\\
+LH-B03 & Datenbank und Paketspeicher bleiben bei einem Neustart erhalten. & Muss & Neustart\\
+LH-B04 & Die Konfiguration erfolgt über Umgebungsvariablen. Im Image stecken keine Zugangsdaten. & Muss & Neustart\\
+LH-B05 & Sicherung und Wiederherstellung sind beschrieben und erprobt. & Muss & Neustart\\
+LH-B06 & INOR kann hinter einem vorgeschalteten HTTPS-Proxy betrieben werden. & Muss & Neustart\\
+LH-B07 & Das Datenbankschema wird beim Aktualisieren automatisch angepasst. Ein zu neues Schema wird abgelehnt. & Muss & Neustart\\
+LH-B08 & RION lässt sich ohne Docker mit \texttt{pip} installieren. & Muss & 2022, Meilenstein\\
+\bottomrule
+\end{longtable}
+
+\section{Bedienung und Dokumentation}
+\begin{longtable}{@{}p{1.5cm}p{8.4cm}p{1.4cm}p{3.1cm}@{}}
+\toprule \textbf{ID} & \textbf{Anforderung} & \textbf{Prio} & \textbf{Herkunft}\\ \midrule \endhead
+LH-D01 & RION wird über die Kommandozeile bedient. Fehler werden verständlich gemeldet und beenden das Programm mit einem Fehlercode. & Muss & 2022, Musskriterium\\
+LH-D02 & Der Server beschreibt seine Schnittstelle maschinenlesbar (OpenAPI). & Muss & Neustart\\
+LH-D03 & Es gibt eine vollständige technische Dokumentation auf Englisch: Projekt, Architektur, Installation, Schnellstart, Befehle, Schnittstelle, Paketformat, Dependency Policy, Sicherheit, Docker, Sicherung, Entwicklung. & Muss & Neustart\\
+LH-D04 & Es gibt Handbuchseiten (\texttt{man}) für \texttt{rion} und \texttt{inor}. & Soll & 2022, F0160, F0290\\
+LH-D05 & Das historische Projekt ist klar vom Neustart getrennt. Es wird nicht behauptet, die Neuimplementierung geschehe im Auftrag von IMMS. & Muss & Neustart\\
+\bottomrule
+\end{longtable}
+
+\section{Umgebung, Qualität, Entwicklung und Recht}
+\begin{longtable}{@{}p{1.5cm}p{8.4cm}p{1.4cm}p{3.1cm}@{}}
+\toprule \textbf{ID} & \textbf{Anforderung} & \textbf{Prio} & \textbf{Herkunft}\\ \midrule \endhead
+LH-U01 & Python ab Version 3.10. & Muss & Neustart (2022: ab 3.6)\\
+LH-U02 & Zielsystem ist GNU/Linux. & Muss & 2022\\
+LH-U03 & Wenige Abhängigkeiten, die Standardbibliothek wird bevorzugt, jede zusätzliche Abhängigkeit wird begründet. & Muss & Neustart\\
+LH-Q01 & Zuverlässigkeit: sehr wichtig. & Muss & 2022\\
+LH-Q02 & Korrektheit: sehr wichtig. & Muss & 2022\\
+LH-Q03 & Benutzerfreundlichkeit: sehr wichtig. & Muss & 2022\\
+LH-Q04 & Robustheit: wichtig. & Soll & 2022\\
+LH-Q05 & Effizienz: wichtig, vor allem bei großen Datenmengen. & Soll & 2022\\
+LH-Q06 & Kompatibilität mit vielen GNU/Linux-Distributionen: wichtig. & Soll & 2022\\
+LH-Q07 & Portierbarkeit: weniger wichtig. & Wunsch & 2022\\
+LH-Q08 & Echtzeitfähigkeit: weniger wichtig. & Wunsch & 2022\\
+LH-E01 & Alle Funktionen haben Typannotationen. & Muss & Neustart\\
+LH-E02 & Es gibt Unit-, Integrations- und End-to-End-Tests. & Muss & Neustart\\
+LH-E03 & Ein End-to-End-Test deckt den ganzen Ablauf ab: Server starten, Administrator, Maintainer und Benutzer anlegen, Rechte vergeben, Pakete mit Abhängigkeiten veröffentlichen, anmelden, installieren, prüfen, Nutzer sperren, Zugriff mit dem alten Token verweigern. & Muss & Neustart\\
+LH-E04 & Je Paket eine eigene Testpipeline mit GitHub Actions. & Soll & Neustart\\
+LH-E05 & Nichts wird automatisch veröffentlicht, solange die Veröffentlichung nicht ausdrücklich freigegeben ist. & Muss & Neustart\\
+LH-E06 & Beide Pakete sind einzeln installierbar und versionierbar (ein Repository, zwei Pakete). & Muss & Neustart\\
+LH-E07 & Die Lizenz ist MIT. & Muss & Neustart\\
+LH-E08 & Das Arbeitsverzeichnis wird nie global geändert (kein \texttt{os.chdir}). & Muss & Neustart\\
+LH-R01 & Es werden keine vertraulichen oder durch Geheimhaltung geschützten Funktionen umgesetzt. & Muss & Neustart\\
+LH-R02 & Beispielpakete sind ausschließlich selbst erstellt und synthetisch. & Muss & Neustart\\
+LH-R03 & Der historische Stand und die Git-Historie bleiben erhalten. & Muss & Neustart\\
+\bottomrule
+\end{longtable}
+
+\chapter{Abgrenzung und Rahmenbedingungen}
+
+\section{Nicht Teil der ersten Version}
+\begin{itemize}
+  \item Eine Weboberfläche zur Verwaltung.
+  \item Ein FTP-Server. Es wird nur HTTP oder HTTPS verwendet.
+  \item Anmeldung mit JWT. Gebraucht wird unmittelbare Sperrung, deshalb dienen Token, die der Server verwaltet.
+  \item PostgreSQL, SQLAlchemy, Redis, Celery und externe Anmeldeserver.
+  \item Zugesagte Unterstützung für Windows und macOS.
+  \item Funktionen, die vertraulich oder durch Geheimhaltung geschützt sind.
+\end{itemize}
+
+\section{Bewusst nicht übernommene Anforderung aus 2022}
+Das Pflichtenheft von 2022 verlangte, dass bei der Installation Skripte ausgeführt werden
+können (Funktion F0110, Nachinstallation). Das wird nicht übernommen. Aus Paketen wird nie
+Code ausgeführt (LH-S03). Wer fremde Pakete installiert, soll nicht gleichzeitig fremden Code
+ausführen müssen. Das ist eine Sicherheitsentscheidung des Projektinitiators.
+
+\chapter{Abnahme}
+Die erste funktionsfähige Version gilt als abgenommen, wenn alle elf Punkte erfüllt sind:
+\begin{enumerate}
+  \item INOR lässt sich vollständig über Docker betreiben.
+  \item RION lässt sich unabhängig installieren.
+  \item Benutzerkonten und Berechtigungen lassen sich verwalten.
+  \item Pakete lassen sich veröffentlichen und herunterladen.
+  \item Abhängigkeiten werden richtig aufgelöst.
+  \item Mehrere Versionen eines Pakets lassen sich gleichzeitig installieren.
+  \item Benutzer und Token lassen sich für neue Anfragen sofort sperren.
+  \item Installationen sind reproduzierbar.
+  \item Die wesentlichen Sicherheitsanforderungen sind getestet.
+  \item Eine vollständige Dokumentation liegt vor.
+  \item Ein vollständiger End-to-End-Test läuft erfolgreich.
+\end{enumerate}
+Ob und wie diese Punkte erfüllt sind, steht im Pflichtenheft (Kapitel~Abnahme).
+
+\chapter{Annahmen und offene Punkte}
+\begin{itemize}
+  \item Es gibt keinen externen Auftraggeber. Wer diese Anforderungen fachlich freigibt, ist
+    offen. Dieses Dokument ist deshalb ein Entwurf zur Durchsicht.
+  \item Die Anforderungen aus 2022 stammen aus einem anderen Umfeld (X-FAB-Kunden,
+    RHEL~7, Python ab 3.6). Python 3.10 ist auf RHEL~7 nicht ohne Weiteres verfügbar. Ob
+    dieses Zielsystem noch gebraucht wird, ist zu klären.
+  \item Die Anforderungen LH-F15, LH-F16 und LH-V07 sind Wünsche oder Soll-Anforderungen,
+    deren Umsetzung noch nicht entschieden ist.
+  \item Die Veröffentlichungsrechte am historischen Code, die Lizenz des alten Standes und die
+    Grenzen einer möglichen Geheimhaltungsvereinbarung sind nicht geklärt.
+\end{itemize}
+
+\end{document}
