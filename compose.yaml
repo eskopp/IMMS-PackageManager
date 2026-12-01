@@ -1,0 +1,17 @@
+services:
+  inor:
+    build:
+      context: ./inor
+    ports:
+      - "127.0.0.1:${INOR_PORT:-8000}:8000"
+    environment:
+      INOR_DATA_DIR: /var/lib/inor
+      INOR_TOKEN_TTL_HOURS: "24"
+      INOR_REQUIRE_HTTPS: "${INOR_REQUIRE_HTTPS:-false}"
+      INOR_MAX_ARCHIVE_MB: "${INOR_MAX_ARCHIVE_MB:-2048}"
+    volumes:
+      - inor-data:/var/lib/inor
+    restart: unless-stopped
+
+volumes:
+  inor-data:
