@@ -2,7 +2,7 @@ import hashlib
 import io
 import tarfile
 
-from helpers import ServerCase, make_archive
+from helpers import PASSWORD, ServerCase, make_archive
 
 
 class PackageApiTests(ServerCase):
@@ -163,7 +163,7 @@ class PackageApiTests(ServerCase):
         from inor.app import create_app
         small = replace(self.settings, max_archive_bytes=200)
         client = TestClient(create_app(small))
-        token = client.post("/api/v1/auth/login", json={"username": "admin", "password": "correct-horse-battery"}).json()["access_token"]
+        token = client.post("/api/v1/auth/login", json={"username": "admin", "password": PASSWORD}).json()["access_token"]
         headers = {"Authorization": f"Bearer {token}"}
         client.post("/api/v1/packages", headers=headers, json={"name": "demo", "description": ""})
         response = client.post("/api/v1/packages/demo/versions", headers=headers,
