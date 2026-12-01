@@ -89,7 +89,7 @@
 			\item Die neue Version von RION und INOR wurde von der KI \textbf{Claude} (Anthropic) geschrieben, auf Anweisung von Erik Skopp
 			\item Das betrifft Quelltext, Tests, Beispielpakete, Dokumentation, Lasten- und Pflichtenheft und diese Folien
 			\item Erik Skopp hat Ziele und Anforderungen vorgegeben und die Arbeit gesteuert, er hat den Quelltext nicht von Hand geschrieben
-			\item Alles ist getestet (106 Tests), aber nicht unabhängig geprüft
+			\item Alles ist getestet (137 Tests), aber nicht unabhängig geprüft
 			\item Der Stand von 2022 (\texttt{client/}, \texttt{server/}) ist älter und stammt nicht von der KI
 		\end{itemize}
 	}
@@ -315,7 +315,7 @@ example-1.0.0.tar.gz
 			\begin{column}{.46\textwidth}
 				\begin{block}{Tests}
 					\small
-					RION 66, INOR 39 und ein End-to-End-Test, alle grün, auch unter Python 3.10 und 3.13
+					RION 97, INOR 39 und ein End-to-End-Test, alle grün, auch unter Python 3.10 und 3.13
 				\end{block}
 				\begin{block}{End-to-End}
 					\small
@@ -375,7 +375,7 @@ docker compose exec inor \
   inor user create
 
 pip install ./rion
-rion config set-server URL
+rion config set server.url URL
 rion login
 rion install demo-simmodels \
   demo-flow-config

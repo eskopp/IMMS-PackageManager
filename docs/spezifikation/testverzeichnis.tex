@@ -70,14 +70,54 @@ UpdateUpgradeTests
   test_update_and_upgrade_keep_the_old_version
   test_upgrade_ignores_packages_that_were_only_dependencies
 \end{verbatim}}
-\subsection*{T4: Konfiguration und Übertragungsregeln (RION), 4 Tests}
+\subsection*{T4: Konfigurationsdatei, Befehle rion config, Token-Datei, Migration, Übertragungsregeln (RION), 35 Tests}
 \texttt{\detokenize{rion/tests/test_config.py}}\par
 {\footnotesize\begin{verbatim}
-ConfigTests
-  test_token_file_is_user_only
+LoadingTests
+  test_defaults_without_a_file
+  test_values_come_from_the_file
+  test_precedence_cli_over_environment_over_file_over_default
+  test_config_file_location_order
+  test_invalid_files_are_rejected_with_the_file_name
+  test_number_errors_are_plain_language
+  test_unknown_setting_error_lists_the_valid_ones
+  test_comments_and_blank_lines_are_fine
+TemplateAndEditingTests
+  test_template_parses_to_the_defaults_and_lists_every_setting_once
+  test_init_does_not_overwrite_without_force
+  test_set_activates_the_commented_line_and_keeps_comments
+  test_set_replaces_an_active_line_and_adds_missing_ones
+  test_set_rejects_line_breaks
+  test_set_setting_creates_the_file_validates_and_leaves_it_alone_on_error
+  test_every_setting_can_be_set_and_read_back
+CredentialsTests
+  test_token_file_is_private_and_removable
+  test_token_never_ends_up_in_the_settings_file
+  test_unreadable_token_file_gives_a_clear_error
+MigrationTests
+  test_old_json_is_moved_once
+  test_nothing_is_migrated_when_the_new_file_exists_or_no_old_one
+  test_broken_old_file_is_reported
+  test_load_settings_migrates_automatically
+TransportTests
   test_plain_http_only_for_localhost_unless_allowed
-  test_paths_follow_rion_home
-  test_corrupt_config_gives_a_clear_error
+DocumentationTests
+  test_every_setting_is_documented
+\end{verbatim}}
+\texttt{\detokenize{rion/tests/test_cli_config.py}}\par
+{\footnotesize\begin{verbatim}
+ConfigCommandTests
+  test_path_shows_both_files
+  test_init_set_get_show_roundtrip
+  test_show_never_prints_the_token
+  test_bad_values_and_names_are_rejected_and_change_nothing
+  test_wrong_number_of_arguments
+  test_legacy_shortcuts_write_to_the_ini_file
+  test_config_option_selects_another_file
+  test_a_broken_file_can_still_be_inspected_and_repaired
+  test_commands_that_need_a_server_explain_how_to_configure_one
+  test_plain_http_to_a_remote_host_is_refused_with_a_hint_to_the_setting
+  test_login_token_goes_to_the_credentials_file_only
 \end{verbatim}}
 \subsection*{T5: HTTP-Client gegen einen lokalen Server (RION), 9 Tests}
 \texttt{\detokenize{rion/tests/test_api.py}}\par
@@ -160,4 +200,4 @@ CliTests
 EndToEnd
   test_full_workflow
 \end{verbatim}}
-\textbf{Summe: 106 Tests}
+\textbf{Summe: 137 Tests}
