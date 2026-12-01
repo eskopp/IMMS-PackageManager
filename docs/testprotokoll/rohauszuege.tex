@@ -1,0 +1,323 @@
+\subsection*{PT-00a: Bestandsaufnahme vor dem Test}
+{\footnotesize\begin{verbatim}
+### PT-00a  Betriebssystem, Kernel, Laufzeit
+$ cat /etc/os-release | head -4; uname -srm; uptime -p; echo; lscpu | grep -E "^(Model name~
+start: 2026-12-01T22:49:42+01:00
+end:   2026-12-01T22:49:43+01:00
+exit:  0
+---
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+NAME="Debian GNU/Linux"
+VERSION_ID="13"
+VERSION="13 (trixie)"
+Linux 6.12.118+deb13-amd64 x86_64
+up 1 minute
+
+Architecture:                            x86_64
+CPU(s):                                  2
+Model name:                              AMD EPYC-Rome Processor
+               total        used        free      shared  buff/cache   available
+Mem:           3.8Gi       1.9Gi       1.5Gi       716Ki       632Mi       1.9Gi
+
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda3        62G   14G   47G  22% /
+/dev/vda3        62G   14G   47G  22% /
+... (5 weitere Zeilen im Rohprotokoll)
+\end{verbatim}}
+\subsection*{PT-02b: Deployment per docker compose, Nicht-Root, Rechte, lokale Gesundheitsprüfung}
+{\footnotesize\begin{verbatim}
+### PT-02b  Nicht-Root, Rechte, Gesundheit, HTTPS-Pflicht von innen
+$ cd /opt/imms-pt/repo; echo "uid im Container: $(docker compose exec -T inor id -u)"; dock~
+start: 2026-12-01T22:52:57+01:00
+end:   2026-12-01T22:52:58+01:00
+exit:  0
+---
+uid im Container: 10001
+drwxr-xr-x 3 inor inor 4096 Dec  1 21:52 /var/lib/inor
+total 80
+drwxr-xr-x 2 inor inor  4096 Dec  1 21:52 archives
+-rw------- 1 inor inor 77824 Dec  1 21:52 inor.db
+
+GET /health (ohne Anmeldung, ohne HTTPS-Kopf):
+200 {"status":"ok"}
+GET /api/v1/packages ohne HTTPS-Kopf:
+{"detail":{"code":"https_required","message":"HTTPS is required"}} -> 400
+mit X-Forwarded-Proto: https, ohne Token:
+{"detail":{"code":"unauthorized","message":"Authentication required"}} -> 401
+
+Port nur lokal? LISTEN 0      4096       127.0.0.1:18000      0.0.0.0:*
+
+\end{verbatim}}
+\subsection*{PT-06: HTTPS von außen: TLS 1.3, gültiges Zertifikat, Kopf wird von nginx überschrieben, interne Ports zu}
+{\footnotesize\begin{verbatim}
+### PT-06  HTTPS von außen (dieser Rechner -> Server)
+start: 2026-12-01T22:56:05+01:00
+
+$ curl -sv https://minecraft.erikskopp.de:8443/health  (nur Zertifikat und Protokoll)
+* ALPN: curl offers h2,http/1.1
+* SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384 / X25519MLKEM768 / id-ecPublicKey
+* ALPN: server accepted http/1.1
+* Server certificate:
+*   subject: CN=minecraft.erikskopp.de
+*   start date: Nov 17 16:34:09 2026 GMT
+*   expire date: Feb 15 16:34:08 2027 GMT
+*   issuer: C=US; O=Let's Encrypt; CN=YE2
+*   subjectAltName: "minecraft.erikskopp.de" matches cert's "minecraft.erikskopp.de"
+< HTTP/1.1 200 OK
+{"status":"ok"}
+
+$ GET /health, /api/v1/packages (ohne Token), mit gefälschtem X-Forwarded-Proto: http
+{"status":"ok"} -> 200 (0.088901s)
+{"detail":{"code":"unauthorized","message":"Authentication required"}} -> 401
+{"detail":{"code":"unauthorized","message":"Authentication required"}} -> 401  (nginx muss ~
+
+$ unverschlüsselt auf den TLS-Port 8443:
+<html>
+<head><title>400 The plain HTTP request was sent to HTTPS port</title></head>
+<body>
+
+$ interne Ports von außen (müssen zu sein):
+Port 18000: nicht erreichbar
+Port 8100: nicht erreichbar
+
+$ Karte auf 443 (Minecraft-Karte, nicht unser Test):
+502
+\end{verbatim}}
+\subsection*{PT-11a: Installation über das Netz: 6 Pakete in 1,1 s, parallele Versionen von pdk und stdcells, check konsistent}
+{\footnotesize\begin{verbatim}
+### PT-11a  Zwei Pakete installieren, deren Abhängigkeiten verschiedene Bibliotheksversione~
+$ [als reader] rion install --write-lock home/reader/rion.lock demo-simmodels demo-flow-con~
+start: 2026-12-01T22:58:43+01:00
+dauer: 1.07 s
+exit:  0
+---
+Installed demo-stdcells 2.0.0
+Installed demo-pdk 2.0.0
+Installed demo-flow-config 1.0.0
+Installed demo-stdcells 1.1.0
+Installed demo-pdk 1.0.0
+Installed demo-simmodels 1.0.0
+... (1 weitere Zeilen im Rohprotokoll)
+\end{verbatim}}
+\subsection*{PT-12b: Lockfile: frischer zweiter Rechner installiert dieselben 6 Pakete, Lockfile bytegleich bei anderer Argumentreihenfolge}
+{\footnotesize\begin{verbatim}
+### PT-12b  freeze reader == freeze readerb ?
+reader : 6 Zeilen
+readerb: 6 Zeilen
+IDENTISCH (nicht leer)
+
+Lockfile: 6 Pakete; roots = {'demo-flow-config': '1.0.0', 'demo-simmodels': '1.0.0'}
+Lockfile mit vertauschten Argumenten: BYTEGLEICH
+\end{verbatim}}
+\subsection*{PT-13a: Konflikt wird vor dem Download gemeldet, Zyklus installierbar, fehlendes Recht und unbekanntes Paket gleich beantwortet, dry-run ändert nichts}
+{\footnotesize\begin{verbatim}
+### PT-13a  demo-conflict installieren (Konflikt muss VOR dem Download gemeldet werden)
+$ [als reader] rion install demo-conflict
+start: 2026-12-01T22:59:53+01:00
+dauer: 0.49 s
+exit:  1
+---
+rion: error: Conflicting requirements for demo-stdcells: demo-conflict 1.0.0 needs <2.0.0 b~
+
+Hinweis zum Rohprotokoll PT-13a: Die Zahl 7 vor und nach dem Konflikt enthält einen Ordner ~
+\end{verbatim}}
+\subsection*{PT-17c: Sperrung wirkt sofort: altes Token 401, Neuanmeldung 403/abgelehnt, nach Freigabe wieder möglich}
+{\footnotesize\begin{verbatim}
+### PT-17c  Dasselbe Token direkt danach (sofort 401?)
+$ [als reader] GET /auth/me
+start: 2026-12-01T23:01:07+0100
+dauer: 0.09 s
+http:  401
+---
+{"detail":{"code":"unauthorized","message":"Invalid, expired or revoked token"}}
+
+\end{verbatim}}
+\subsection*{PT-17e: Sperrung wirkt sofort: altes Token 401, Neuanmeldung 403/abgelehnt, nach Freigabe wieder möglich}
+{\footnotesize\begin{verbatim}
+### PT-17e  Neue Anmeldung als gesperrter Nutzer
+$ [als reader] rion login --username reader --password-stdin
+start: 2026-12-01T23:01:08+01:00
+dauer: 0.46 s
+exit:  1
+---
+rion: error: User account is disabled
+
+\end{verbatim}}
+\subsection*{PT-18i: Token einzeln widerrufen wirkt sofort, Rollen (403) greifen, letzter Administrator geschützt}
+{\footnotesize\begin{verbatim}
+### PT-18i  reader (frisches Token) auf Admin-Endpunkt: muss 403 sein
+$ [als reader] GET /admin/users
+start: 2026-12-01T23:01:42+0100
+dauer: 0.10 s
+http:  403
+---
+{"detail":{"code":"forbidden","message":"Insufficient role"}}
+
+\end{verbatim}}
+\subsection*{PT-20h: Sicherung, Zerstörung von Container und Datenträger, Wiederherstellung: Zustand vorher und nachher identisch}
+{\footnotesize\begin{verbatim}
+### PT-20h  Zustand vorher == nachher ?
+IDENTISCH (inkl. aller Prüfsummen, Konten, Rechte, Audit-Einträge; nicht leer)
+\end{verbatim}}
+\subsection*{PT-21d: Server-Neustart: Docker, INOR, nginx, ufw starten von selbst, Daten, Konten und Token unverändert}
+{\footnotesize\begin{verbatim}
+### PT-21d  Hat der Neustart stattgefunden? (Boot-ID und Laufzeit)
+$ echo "uptime: $(uptime -p)"; echo "boot-id: $(cat /proc/sys/kernel/random/boot_id)"; echo~
+start: 2026-12-01T23:04:31+01:00
+end:   2026-12-01T23:04:32+01:00
+exit:  0
+---
+uptime: up 0 minutes
+boot-id: 791d5337-3c27-4f7e-a5dd-78657d9fd4d6
+letzte Boots:
+ -2 007c83bc438c4ae7bdd042c6ae4b6e53 Wed 2026-11-18 17:55:35 CET Tue 2026-12-01 22:48:07 CET
+ -1 e74c8fb44add4b4fa8460d2d6d81c366 Tue 2026-12-01 22:48:30 CET Tue 2026-12-01 23:03:28 CET
+  0 791d53373c274f7ea5dd78657d9fd4d6 Tue 2026-12-01 23:03:43 CET Tue 2026-12-01 23:04:32 CET
+... (1 weitere Zeilen im Rohprotokoll)
+\end{verbatim}}
+\subsection*{PT-21g: Server-Neustart: Docker, INOR, nginx, ufw starten von selbst, Daten, Konten und Token unverändert}
+{\footnotesize\begin{verbatim}
+### PT-21g  Zustand vor Neustart == nach Neustart ?
+IDENTISCH
+\end{verbatim}}
+\subsection*{PT-22b: Große Pakete (150 MB): Streaming, Client höchstens 36 MiB, Server-Container höchstens 85 MiB, Inhalt bitgleich}
+{\footnotesize\begin{verbatim}
+### PT-22b  150 MB veröffentlichen, Speicher des Clients (Maximum resident set size)
+start: 2026-12-01T23:07:45+01:00
+### PT-22b  150 MB veröffentlichen (Client-Speicher gemessen)
+start: 2026-12-01T23:08:48+01:00
+Published demo-big 1.0.0 (sha256 8cf5844cd483554c12d6484b33c42f7821416b3b02c8f4409761d9ed44~
+[exit 0, 9.23 s, Speicher-Spitze des Prozesses 32.9 MiB]
+Messpunkte 6, Spitze Speicher 76.0 MiB, Spitze CPU 95.6 %
+\end{verbatim}}
+\subsection*{PT-22d: Große Pakete (150 MB): Streaming, Client höchstens 36 MiB, Server-Container höchstens 85 MiB, Inhalt bitgleich}
+{\footnotesize\begin{verbatim}
+### PT-22d  150 MB installieren (Client-Speicher gemessen)
+start: 2026-12-01T23:11:02+01:00
+Installed demo-big 1.0.0
+[exit 0, 9.57 s, Speicher-Spitze des Prozesses 36.2 MiB]
+Messpunkte 60, Spitze Speicher 85.4 MiB, Spitze CPU 50.2 %
+\end{verbatim}}
+\subsection*{PT-22e: Große Pakete (150 MB): Streaming, Client höchstens 36 MiB, Server-Container höchstens 85 MiB, Inhalt bitgleich}
+{\footnotesize\begin{verbatim}
+### PT-22e  Inhalt des installierten Pakets == Original?
+Original  ca536b8f8cc5a08adbf0e7e049b873c101ad41c0d471ecef68adafcccc66f92a
+Installiert ca536b8f8cc5a08adbf0e7e049b873c101ad41c0d471ecef68adafcccc66f92a
+157286400 Bytes
+IDENTISCH
+Staging-Reste: 0
+\end{verbatim}}
+\subsection*{PT-23a: Abbruch mit Strg-C mitten im Download: sauber aufgeräumt, nichts eingetragen (aber langer Traceback statt kurzer Meldung)}
+{\footnotesize\begin{verbatim}
+### PT-23a  Abbruch mit SIGINT mitten im Download
+start: 2026-12-01T23:12:48+01:00
+Signal SIGINT gesendet nach 1.18 s, Teildatei war 6.0 MiB groß
+Ende: Rückgabewert -2
+Ausgabe: .14/socket.py", line 729, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+  File "/usr/lib/python3.14/ssl.py", line 1315, in recv_into
+    return self.read(nbytes, buffer)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/ssl.py", line 1149, in read
+    return self._sslobj.read(len, buffer)
+           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+KeyboardInterrupt
+\end{verbatim}}
+\subsection*{PT-23d: Harter Abbruch (SIGKILL): nichts eingetragen, check meldet den Rest, aber der Staging-Ordner bleibt dauerhaft liegen}
+{\footnotesize\begin{verbatim}
+### PT-23d  Abbruch mit SIGKILL mitten im Download
+start: 2026-12-01T23:13:15+01:00
+Signal SIGKILL gesendet nach 0.90 s, Teildatei war 6.0 MiB groß
+Ende: Rückgabewert -9
+Ausgabe: (keine)
+\end{verbatim}}
+\subsection*{PT-23f: }
+{\footnotesize\begin{verbatim}
+### PT-23f  Nach SIGKILL: check (muss die Reste melden, Ergebnis 1)
+$ [als readerd] rion check
+start: 2026-12-01T23:13:16+01:00
+dauer: 0.13 s
+exit:  1
+---
+leftover staging directory <Testordner>/home/readerd/packages/.staging-d233c961ed445077 (in~
+
+\end{verbatim}}
+\subsection*{PT-24b-1: Wettlauf: 4 gleichzeitige Uploads derselben Version, genau einer gewinnt (201), drei bekommen 409}
+{\footnotesize\begin{verbatim}
+### PT-24b-1  Upload 1 derselben Version, gleichzeitig
+$ [als maint] POST /packages/demo-race/versions  (Datei demo-race-1.0.0.tar.gz)
+start: 2026-12-01T23:13:48+0100
+dauer: 0.54 s
+http:  409
+---
+{"detail":{"code":"version_exists","message":"Package version is immutable and already exis~
+
+\end{verbatim}}
+\subsection*{PT-26a: Falsche Anmeldungen: keine Sperre; 30 parallele treiben den Container auf 1,1 GiB und 209 \% CPU (Argon2 je 64 MiB)}
+{\footnotesize\begin{verbatim}
+seq: 40 falsche Anmeldungen in 8.3 s; Antwortcodes {401: 40}; Antwortzeit min 0.18 s, Media~
+\end{verbatim}}
+\subsection*{PT-26c: Falsche Anmeldungen: keine Sperre; 30 parallele treiben den Container auf 1,1 GiB und 209 \% CPU (Argon2 je 64 MiB)}
+{\footnotesize\begin{verbatim}
+par: 30 falsche Anmeldungen in 4.1 s; Antwortcodes {401: 30}; Antwortzeit min 2.83 s, Media~
+Messpunkte 4, Spitze Speicher 1102.8 MiB, Spitze CPU 208.8 %
+OOMKilled=false restarts=0 status=running
+imms-pt-inor-1 Up 11 minutes (healthy)
+\end{verbatim}}
+\subsection*{PT-27b-traversal: Feindliche Archive über das Netz: 12 Varianten abgelehnt (400), Bombe über der Grenze in 0,2 s, innerhalb der Grenzen angenommen (1,6 s, 80 MiB), keine Reste}
+{\footnotesize\begin{verbatim}
+### PT-27b-traversal  Hochladen: traversal
+$ [als maint] POST /packages/demo-evil/versions  (Datei traversal.tar.gz)
+start: 2026-12-01T23:16:12+0100
+dauer: 0.11 s
+http:  400
+---
+{"detail":{"code":"invalid_archive","message":"Path traversal in archive member: 'payload/.~
+
+\end{verbatim}}
+\subsection*{PT-27d: Feindliche Archive über das Netz: 12 Varianten abgelehnt (400), Bombe über der Grenze in 0,2 s, innerhalb der Grenzen angenommen (1,6 s, 80 MiB), keine Reste}
+{\footnotesize\begin{verbatim}
+### PT-27d  Bombe innerhalb der Grenzen (400 MiB Nullen, 408 KB Archiv)
+$ [als maint] POST /packages/demo-evil/versions  (Datei bomb-within-limits.tar.gz)
+start: 2026-12-01T23:16:51+0100
+dauer: 1.55 s
+http:  201
+---
+{"name":"demo-evil","version":"1.0.0","sha256":"56ca73c1201df762d05e68671d14e30a438cb0d3070~
+
+Messpunkte 3, Spitze Speicher 80.4 MiB, Spitze CPU 52.1 %
+\end{verbatim}}
+\subsection*{PT-28b: Einstellbare Größengrenzen: zu große Datei und zu großes Archiv werden vor dem Auspacken bzw. Download abgelehnt, nichts bleibt liegen}
+{\footnotesize\begin{verbatim}
+### PT-28b  Bombe (400 MiB-Datei) installieren: muss am Limit scheitern
+$ [als readerg] rion install demo-evil
+start: 2026-12-01T23:17:14+01:00
+dauer: 0.42 s
+exit:  1
+---
+rion: error: Archive member exceeds size limit: 'payload/zeros.bin'
+
+\end{verbatim}}
+\subsection*{PT-28d: Einstellbare Größengrenzen: zu große Datei und zu großes Archiv werden vor dem Auspacken bzw. Download abgelehnt, nichts bleibt liegen}
+{\footnotesize\begin{verbatim}
+### PT-28d  demo-big (150 MB) installieren: muss am Limit scheitern
+$ [als readerg] rion install demo-big
+start: 2026-12-01T23:17:15+01:00
+dauer: 0.33 s
+exit:  1
+---
+rion: error: Download exceeds the expected size
+
+\end{verbatim}}
+\subsection*{PT-30c: Größenlimit am Server (INOR\_MAX\_ARCHIVE\_MB=50): 120-MB-Upload wird mit 413 abgelehnt, keine Reste}
+{\footnotesize\begin{verbatim}
+### PT-30c  120 MB mit rion publish bei Limit 50 MB
+$ [als maint] rion publish dist-big/demo-huge-1.0.0.tar.gz
+start: 2026-12-01T23:19:00+01:00
+dauer: 6.94 s
+exit:  1
+---
+rion: error: Request exceeds size limit
+
+\end{verbatim}}
