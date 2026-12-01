@@ -44,3 +44,7 @@ allowed, so resolution fails. Compare with the first command, where the two gene
 separate requests and therefore separate closures.
 
 The archives are reproducible: building twice gives identical bytes and checksums.
+
+---
+
+*This document was written with AI assistance: the AI model Claude (Anthropic) wrote it at the instruction of Erik Skopp.*

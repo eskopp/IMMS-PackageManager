@@ -90,3 +90,7 @@ All require the `admin` role.
 Recorded: logins (successful, failed, denied for disabled accounts), user creation and
 changes, token revocation, permission changes, package creation, version publishing and
 withdrawal. Passwords and tokens are never written to it.
+
+---
+
+*This document was written with AI assistance: the AI model Claude (Anthropic) wrote it at the instruction of Erik Skopp.*

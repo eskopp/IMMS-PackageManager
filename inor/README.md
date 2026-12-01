@@ -14,3 +14,7 @@ The recommended way to run it is Docker, see [`docs/docker.md`](../docs/docker.m
 reference: [`docs/api.md`](../docs/api.md). Commands: [`docs/cli.md`](../docs/cli.md).
 
 Tests: `pip install -e ".[test]" && python -m pytest -q`.
+
+---
+
+*This document was written with AI assistance: the AI model Claude (Anthropic) wrote it at the instruction of Erik Skopp.*

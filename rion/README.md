@@ -15,3 +15,7 @@ Commands: [`docs/cli.md`](../docs/cli.md). Dependency policy:
 [`docs/dependency-resolution.md`](../docs/dependency-resolution.md).
 
 Tests: `pip install -e ".[test]" && python -m pytest -q`.
+
+---
+
+*This document was written with AI assistance: the AI model Claude (Anthropic) wrote it at the instruction of Erik Skopp.*

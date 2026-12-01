@@ -78,3 +78,7 @@ rion publish mylib-1.0.0.tar.gz
 
 `examples/build_packages.py` builds the demo packages as byte-for-byte reproducible archives
 (sorted entries, fixed timestamps, no owner data).
+
+---
+
+*This document was written with AI assistance: the AI model Claude (Anthropic) wrote it at the instruction of Erik Skopp.*

@@ -84,3 +84,7 @@ docs/            documentation
 client/ server/  historical 2022 project, frozen, do not use
 compose.yaml     INOR deployment
 ```
+
+---
+
+*This document was written with AI assistance: the AI model Claude (Anthropic) wrote it at the instruction of Erik Skopp.*

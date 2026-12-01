@@ -48,3 +48,7 @@ These are real gaps, not hidden ones:
 - **Platform.** Developed and tested on Linux. File mode handling on Windows is untested.
 - **Not independently audited.** The measures above are tested by this repository's own test
   suite only.
+
+---
+
+*This document was written with AI assistance: the AI model Claude (Anthropic) wrote it at the instruction of Erik Skopp.*
