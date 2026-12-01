@@ -9,7 +9,7 @@ from packaging.specifiers import SpecifierSet
 from packaging.version import Version
 
 from .api import ApiClient
-from .archive import MAX_ARCHIVE_SIZE, read_manifest, validate_and_extract
+from .archive import Limits, read_manifest, validate_and_extract
 from .database import LocalDatabase, utc_now
 from .errors import ApiError, ArchiveError, InstallError, ResolutionError
 from .lockfile import read_lock, write_lock
@@ -19,10 +19,12 @@ logger = logging.getLogger("rion")
 
 
 class PackageManager:
-    def __init__(self, client: ApiClient, database: LocalDatabase, install_root: Path) -> None:
+    def __init__(self, client: ApiClient, database: LocalDatabase, install_root: Path,
+                 limits: Limits | None = None) -> None:
         self.client = client
         self.database = database
         self.install_root = install_root
+        self.limits = limits or Limits.defaults()
 
     def target(self, name: str, version: str) -> Path:
         return self.install_root / f"{name}-{version}"
@@ -107,11 +109,11 @@ class PackageManager:
         archive = staging / f"{item.name}-{item.version}.tar.gz"
         path = f"/packages/{self.client.quote(item.name)}/{self.client.quote(item.version)}/download"
         logger.info("downloading %s", label)
-        digest = self.client.download(path, archive, MAX_ARCHIVE_SIZE, item.size or None)
+        digest = self.client.download(path, archive, self.limits.max_archive_size, item.size or None)
         if item.sha256 and digest != item.sha256:
             raise InstallError(f"Checksum mismatch for {label}: expected {item.sha256}, got {digest}")
         extracted = staging / f"{item.name}-{item.version}"
-        manifest = validate_and_extract(archive, extracted)
+        manifest = validate_and_extract(archive, extracted, self.limits)
         archive.unlink()
         if manifest["name"] != item.name or manifest["version"] != item.version:
             raise ArchiveError(f"Archive for {label} contains {manifest['name']} {manifest['version']}")
@@ -223,7 +225,7 @@ class PackageManager:
         return self.install(requirements)
 
     def publish(self, archive: Path) -> dict:
-        manifest = read_manifest(archive)
+        manifest = read_manifest(archive, self.limits)
         name = manifest["name"]
         quoted = self.client.quote(name)
         try:

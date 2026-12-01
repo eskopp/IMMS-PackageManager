@@ -11,11 +11,13 @@ exits 1 when it finds problems.
 
 | Command | Description |
 |---|---|
-| `config show` | Print the configuration. The token is shown as `<redacted>` |
-| `config set-server URL` | Set the INOR server |
-| `config set-install-root DIR` | Install packages below `DIR` instead of `~/.local/share/rion/packages` |
-| `config allow-insecure on\|off` | Allow credentials over plain `http://` to hosts other than localhost |
-| `login [--username U] [--password-stdin]` | Authenticate and store the token (file mode 0600). The password is prompted for unless read from stdin |
+| `config path` | Show where the settings file and the credentials file are |
+| `config init [--force]` | Write a commented settings file with every setting and its default |
+| `config show` | Show every setting with its effective value and where it came from. The token is never printed |
+| `config get KEY` | Print one effective value, for example `server.url` |
+| `config set KEY VALUE` | Validate and write one setting, keeping the comments in the file |
+| `config set-server URL`, `set-install-root DIR`, `allow-insecure on\|off` | Shortcuts for `set server.url`, `set paths.install_root` and `set server.allow_insecure` |
+| `login [--username U] [--password-stdin]` | Authenticate and store the token in `credentials.ini` (mode 0600). The password is prompted for unless read from stdin |
 | `logout` | Revoke the token on the server and forget it locally. The local token is removed even if the server cannot be reached |
 | `whoami` | Show the logged-in user and role |
 | `search [QUERY]` | List packages you may read whose name contains `QUERY` |
@@ -31,8 +33,9 @@ exits 1 when it finds problems.
 
 Requirements look like `demo-pdk`, `demo-pdk==1.0.0` or `"demo-pdk>=1,<2"`.
 
-Environment variables: `RION_HOME` (state directory, default `~/.local/share/rion`; the
-config file is then `$RION_HOME/config.json`) and `RION_CONFIG` (explicit config file path).
+The global option `--config FILE` uses another settings file. All settings, the order in which
+they are looked up and the environment variables `RION_HOME` and `RION_CONFIG` are described in
+[configuration.md](configuration.md).
 
 ## inor
 

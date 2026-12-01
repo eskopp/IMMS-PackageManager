@@ -2,6 +2,7 @@ import hashlib
 import json
 import os
 import tarfile
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from .errors import ArchiveError
@@ -16,6 +17,20 @@ MAX_MANIFEST_SIZE = 1024 * 1024
 ROOT_FILES = frozenset({"manifest.json", "LICENSE", "README.md"})
 PAYLOAD_DIR = "payload"
 CHUNK = 1024 * 1024
+
+
+@dataclass(frozen=True)
+class Limits:
+    """Size limits applied to archives. The defaults are the module constants above,
+    read when the object is created, so they can be changed by configuration."""
+    max_archive_size: int
+    max_member_size: int
+    max_total_size: int
+    max_members: int
+
+    @classmethod
+    def defaults(cls) -> "Limits":
+        return cls(MAX_ARCHIVE_SIZE, MAX_MEMBER_SIZE, MAX_TOTAL_SIZE, MAX_MEMBERS)
 
 
 def sha256_file(path: Path) -> str:
@@ -35,13 +50,14 @@ def member_parts(name: str) -> tuple[str, ...]:
     return parts
 
 
-def _scan(tar: tarfile.TarFile) -> tuple[dict, list[tuple[tarfile.TarInfo, tuple[str, ...]]]]:
+def _scan(tar: tarfile.TarFile,
+          limits: Limits) -> tuple[dict, list[tuple[tarfile.TarInfo, tuple[str, ...]]]]:
     manifest: dict | None = None
     accepted: list[tuple[tarfile.TarInfo, tuple[str, ...]]] = []
     seen: set[tuple[str, ...]] = set()
     total = 0
     for count, member in enumerate(tar, start=1):
-        if count > MAX_MEMBERS:
+        if count > limits.max_members:
             raise ArchiveError("Archive contains too many members")
         parts = member_parts(member.name)
         if not parts:
@@ -52,10 +68,10 @@ def _scan(tar: tarfile.TarFile) -> tuple[dict, list[tuple[tarfile.TarInfo, tuple
             raise ArchiveError(f"Duplicate archive member: {member.name!r}")
         seen.add(parts)
         if member.isreg():
-            if member.size > MAX_MEMBER_SIZE:
+            if member.size > limits.max_member_size:
                 raise ArchiveError(f"Archive member exceeds size limit: {member.name!r}")
             total += member.size
-            if total > MAX_TOTAL_SIZE:
+            if total > limits.max_total_size:
                 raise ArchiveError("Archive contents exceed the total size limit")
         root = parts[0]
         if root in ROOT_FILES:
@@ -82,23 +98,25 @@ def _scan(tar: tarfile.TarFile) -> tuple[dict, list[tuple[tarfile.TarInfo, tuple
     return manifest, accepted
 
 
-def read_manifest(archive: Path) -> dict:
+def read_manifest(archive: Path, limits: Limits | None = None) -> dict:
     """Validate an archive's structure without extracting it."""
-    return validate_and_extract(archive, None)
+    return validate_and_extract(archive, None, limits)
 
 
-def validate_and_extract(archive: Path, destination: Path | None) -> dict:
+def validate_and_extract(archive: Path, destination: Path | None,
+                         limits: Limits | None = None) -> dict:
     """Validate an archive completely, then extract it into an empty destination.
 
     Files are written with exclusive creation, so nothing existing can be
     overwritten, and the member list is checked before the first byte is
     written. Modes are normalised to 0644/0755.
     """
-    if archive.stat().st_size > MAX_ARCHIVE_SIZE:
+    limits = limits or Limits.defaults()
+    if archive.stat().st_size > limits.max_archive_size:
         raise ArchiveError("Archive exceeds size limit")
     try:
         with tarfile.open(archive, "r:gz") as tar:
-            manifest, accepted = _scan(tar)
+            manifest, accepted = _scan(tar, limits)
         if destination is None:
             return manifest
         destination.mkdir(parents=True, exist_ok=True)

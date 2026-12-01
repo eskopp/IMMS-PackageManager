@@ -23,7 +23,7 @@ for file uploads). `packaging` is used there for the same PEP 440 validation as 
 | Module | Responsibility |
 |---|---|
 | `cli.py` | Argument parsing, output, exit codes |
-| `config.py` | Config file (mode 0600), install root, transport policy |
+| `config.py` | Settings: documented INI file, separate credentials file, precedence, template, transport policy |
 | `api.py` | HTTP client: JSON, streamed download and upload, no redirects |
 | `resolver.py` | Dependency resolution into a plan, see [dependency-resolution.md](dependency-resolution.md) |
 | `lockfile.py` | Deterministic lockfile writing and reading |
@@ -64,12 +64,13 @@ INOR keeps structured data in SQLite and package archives as files:
 The schema is versioned with `PRAGMA user_version` and upgraded automatically at startup by
 ordered migrations. A database written by a newer INOR is refused.
 
-RION keeps its state under `RION_HOME` (default `~/.local/share/rion`):
+RION keeps its files in two places. When `RION_HOME` is set, everything lives in that folder.
 
 ```text
-config.json       server, token, install root (mode 0600)
-rion.db           installed packages and dependency links
-packages/<name>-<version>/    one directory per installed version
+~/.config/rion/config.ini        your settings, see configuration.md
+~/.config/rion/credentials.ini   the login token (mode 0600)
+~/.local/share/rion/rion.db      installed packages and dependency links
+~/.local/share/rion/packages/<name>-<version>/    one directory per installed version
 ```
 
 ## Install flow

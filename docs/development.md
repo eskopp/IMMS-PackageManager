@@ -23,7 +23,7 @@ module for their tests:
 
 | Suite | Covers |
 |---|---|
-| `rion/tests` | Archive safety (traversal, links, size limits, duplicates, modes), resolver policy (cycles, conflicts, ranges, pre-releases, parallel versions, determinism), lockfiles, install/remove/check/update/upgrade with rollback, config permissions and transport policy, the HTTP client against a local server (redirects, streaming, truncation, upload) |
+| `rion/tests` | Archive safety (traversal, links, size limits, duplicates, modes), resolver policy (cycles, conflicts, ranges, pre-releases, parallel versions, determinism), lockfiles, install/remove/check/update/upgrade with rollback, the settings file (lookup order, strict validation, comment-preserving edits, template, credentials file, migration, agreement with `docs/configuration.md`), the `rion config` commands, the transport policy, the HTTP client against a local server (redirects, streaming, truncation, upload) |
 | `inor/tests` | Hashing, login, token expiry and revocation, immediate lock-out, roles, package permissions, publish/download/withdraw, immutability, malicious archives, size limit, audit, migrations, the admin CLI, HTTPS policy |
 | `tests/e2e` | A real INOR process driven through the real `inor` and `rion` commands: administrator, maintainer and user, permissions, publishing the demo packages, installing with parallel library versions, lockfile reinstall, conflicts, removal, disabling a user and proving the old token is dead |
 

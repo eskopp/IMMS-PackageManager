@@ -6,12 +6,12 @@ several versions of a package side by side.
 
 ```bash
 pip install .
-rion config set-server https://packages.example.org
+rion config set server.url https://packages.example.org
 rion login
 rion install demo-pdk
 ```
 
-Commands: [`docs/cli.md`](../docs/cli.md). Dependency policy:
+Commands: [`docs/cli.md`](../docs/cli.md). Settings file: [`docs/configuration.md`](../docs/configuration.md). Dependency policy:
 [`docs/dependency-resolution.md`](../docs/dependency-resolution.md).
 
 Tests: `pip install -e ".[test]" && python -m pytest -q`.
