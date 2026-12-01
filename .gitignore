@@ -33,3 +33,10 @@ build/
 
 # Jupyter
 .ipynb_checkpoints/
+
+# LaTeX build leftovers
+*.nav
+*.snm
+*.vrb
+*.bcf
+*.run.xml
