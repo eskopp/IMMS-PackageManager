@@ -1,0 +1,74 @@
+name: rion
+
+on:
+  push:
+    branches: [main]
+    paths: ["rion/**", "examples/**", ".github/workflows/rion.yml"]
+  pull_request:
+    paths: ["rion/**", "examples/**", ".github/workflows/rion.yml"]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Upload the built distributions to PyPI (requires approval of the 'release' environment)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.10 (minimum supported)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install RION with test extras (3.10)
+        run: python -m pip install -e "./rion[test]"
+      - name: Run tests (3.10)
+        working-directory: rion
+        run: python -m pytest -q
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install RION with test extras (3.13)
+        run: python -m pip install -e "./rion[test]"
+      - name: Run tests (3.13)
+        working-directory: rion
+        run: python -m pytest -q
+
+      - name: Build wheel and source distribution
+        run: |
+          python -m pip install build
+          python -m build rion
+      - name: Check the distributions
+        run: |
+          python -m pip install twine
+          python -m twine check rion/dist/*
+      - name: Keep the distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: rion-dist
+          path: rion/dist/*
+          if-no-files-found: error
+
+  publish:
+    # Never runs automatically. Start it by hand and approve the 'release' environment.
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: rion-dist
+          path: dist
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
