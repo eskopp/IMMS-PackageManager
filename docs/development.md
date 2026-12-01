@@ -1,0 +1,86 @@
+# Development
+
+## Setup
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -e "./rion[test]" -e "./inor[test]" mypy
+```
+
+Python 3.10 or newer. The test suites were run on 3.10 and 3.13 (in containers) as well as
+on the local interpreter.
+
+## Tests
+
+Each package has its own tests and is tested on its own, because both define a `helpers`
+module for their tests:
+
+```bash
+(cd rion && ../.venv/bin/python -m pytest -q)
+(cd inor && ../.venv/bin/python -m pytest -q)
+.venv/bin/python -m pytest -q tests/e2e
+```
+
+| Suite | Covers |
+|---|---|
+| `rion/tests` | Archive safety (traversal, links, size limits, duplicates, modes), resolver policy (cycles, conflicts, ranges, pre-releases, parallel versions, determinism), lockfiles, install/remove/check/update/upgrade with rollback, config permissions and transport policy, the HTTP client against a local server (redirects, streaming, truncation, upload) |
+| `inor/tests` | Hashing, login, token expiry and revocation, immediate lock-out, roles, package permissions, publish/download/withdraw, immutability, malicious archives, size limit, audit, migrations, the admin CLI, HTTPS policy |
+| `tests/e2e` | A real INOR process driven through the real `inor` and `rion` commands: administrator, maintainer and user, permissions, publishing the demo packages, installing with parallel library versions, lockfile reinstall, conflicts, removal, disabling a user and proving the old token is dead |
+
+Type checking, with every function annotated:
+
+```bash
+.venv/bin/python -m mypy --disallow-untyped-defs --disallow-incomplete-defs rion/src/rion inor/src/inor
+```
+
+The test files use `unittest` classes and are run with pytest. RION's tests also pass with
+`python -m unittest discover -s tests`.
+
+## Demo packages
+
+`examples/build_packages.py` builds reproducible synthetic archives into `examples/dist/`
+(ignored by git). The tests build their own copy from the same definitions.
+
+## Database migrations (INOR)
+
+Append a tuple of statements to `MIGRATIONS` in `inor/src/inor/database.py`. Never edit an
+existing entry. The index becomes the new `PRAGMA user_version`, applied inside one
+transaction at startup. Add a test in `inor/tests/test_auth.py`. RION's local database works
+the same way in `rion/src/rion/database.py`.
+
+## Continuous integration
+
+GitHub Actions workflows live in `.github/workflows/`:
+
+| Workflow | Runs | Does |
+|---|---|---|
+| `rion.yml` | on changes to `rion/` or `examples/` | Tests on Python 3.10 then 3.13, builds wheel and sdist, checks them |
+| `inor.yml` | on changes to `inor/` | Tests on Python 3.10 then 3.13, builds wheel and sdist, builds the image for amd64 and arm64 without pushing |
+| `e2e.yml` | on changes to either package | The end-to-end test |
+
+Steps run one after another inside a single job per workflow so the log reads top to bottom.
+
+### Releases
+
+Nothing is published automatically. Both `rion.yml` and `inor.yml` have a `publish` job that
+runs only when the workflow is started manually with **publish** ticked, and it waits for
+approval of the GitHub environment `release`:
+
+- RION: uploads the distributions to PyPI with trusted publishing (the PyPI project must
+  trust this repository first).
+- INOR: pushes `ghcr.io/<owner>/inor:latest` for both architectures.
+
+Configure required reviewers on the `release` environment before using it. These workflows
+were validated for syntax only; they have not been run on GitHub yet.
+
+## Repository layout
+
+```text
+rion/            client package (src/, tests/, pyproject.toml)
+inor/            server package (src/, tests/, Dockerfile, pyproject.toml)
+examples/        synthetic demo packages and their build script
+tests/e2e/       end-to-end test
+docs/            documentation
+client/ server/  historical 2022 project, frozen, do not use
+compose.yaml     INOR deployment
+```
