@@ -1,0 +1,163 @@
+% Automatisch erzeugt von gen_testverzeichnis.py, nicht von Hand ändern.
+\subsection*{T1: Archivprüfung und Entpacken (RION), 12 Tests}
+\texttt{\detokenize{rion/tests/test_archive.py}}\par
+{\footnotesize\begin{verbatim}
+ArchiveTests
+  test_valid_archive_is_extracted_with_normalised_modes
+  test_read_manifest_does_not_extract
+  test_dot_slash_prefix_is_accepted
+  test_traversal_is_rejected
+  test_absolute_and_odd_names_are_rejected
+  test_links_and_special_files_are_rejected
+  test_unexpected_root_entries_are_rejected
+  test_duplicates_are_rejected
+  test_manifest_problems_are_rejected
+  test_size_limits
+  test_extraction_never_overwrites
+  test_garbage_is_rejected
+\end{verbatim}}
+\subsection*{T2: Auflösung der Abhängigkeiten (RION), 16 Tests}
+\texttt{\detokenize{rion/tests/test_resolver.py}}\par
+{\footnotesize\begin{verbatim}
+ResolverTests
+  test_transitive_resolution_picks_highest_compatible
+  test_dependencies_come_before_dependents
+  test_exact_and_range_requirements
+  test_versions_are_compared_numerically
+  test_prereleases_need_explicit_opt_in
+  test_cycles_are_accepted
+  test_self_consistent_diamond
+  test_conflict_inside_one_closure_fails
+  test_unsatisfiable_and_missing_packages_fail
+  test_separate_requests_may_use_different_versions_of_a_library
+  test_same_package_named_twice_is_combined
+  test_shared_item_with_different_dependency_choice_is_ambiguous
+  test_resolution_is_reproducible
+  test_invalid_requirements_are_rejected
+  test_callable_source_is_queried_lazily_and_cached
+  test_checksum_and_size_are_carried_into_the_plan
+\end{verbatim}}
+\subsection*{T3: Installieren, Entfernen, Prüfen, Lockfile, Aktualisieren (RION), 25 Tests}
+\texttt{\detokenize{rion/tests/test_installer.py}}\par
+{\footnotesize\begin{verbatim}
+InstallTests
+  test_install_with_transitive_dependencies
+  test_parallel_versions_of_a_shared_library
+  test_second_command_adds_another_version_next_to_the_first
+  test_reinstall_is_a_noop_and_downloads_nothing
+  test_conflict_is_reported_before_any_download
+  test_cycle_installs
+  test_unknown_package
+  test_dry_run_installs_nothing
+  test_checksum_mismatch_rolls_everything_back
+  test_interrupted_download_leaves_nothing_behind
+  test_failure_after_first_move_removes_moved_directories
+  test_foreign_directory_is_never_overwritten
+  test_archive_that_lies_about_its_identity_is_rejected
+RemoveCheckTests
+  test_remove_refuses_while_required
+  test_remove_in_dependency_order_and_force
+  test_force_removal_is_detected_by_check
+  test_remove_requires_a_version_when_ambiguous
+  test_remove_unknown
+  test_remove_refuses_a_tampered_database_path
+  test_check_detects_missing_directory_and_stale_staging
+LockfileTests
+  test_lockfile_is_deterministic_and_reinstalls_identically
+  test_locked_install_refuses_changed_checksum
+  test_bad_lockfiles_are_rejected
+UpdateUpgradeTests
+  test_update_and_upgrade_keep_the_old_version
+  test_upgrade_ignores_packages_that_were_only_dependencies
+\end{verbatim}}
+\subsection*{T4: Konfiguration und Übertragungsregeln (RION), 4 Tests}
+\texttt{\detokenize{rion/tests/test_config.py}}\par
+{\footnotesize\begin{verbatim}
+ConfigTests
+  test_token_file_is_user_only
+  test_plain_http_only_for_localhost_unless_allowed
+  test_paths_follow_rion_home
+  test_corrupt_config_gives_a_clear_error
+\end{verbatim}}
+\subsection*{T5: HTTP-Client gegen einen lokalen Server (RION), 9 Tests}
+\texttt{\detokenize{rion/tests/test_api.py}}\par
+{\footnotesize\begin{verbatim}
+ApiTests
+  test_json_request_sends_bearer_token
+  test_error_responses_become_api_errors
+  test_redirects_are_not_followed_so_the_token_cannot_leak
+  test_unreachable_server_is_a_network_error
+  test_download_streams_and_returns_digest
+  test_download_enforces_the_expected_size
+  test_truncated_download_is_detected
+  test_upload_sends_a_well_formed_streamed_multipart_body
+  test_plain_http_to_a_remote_host_is_refused
+\end{verbatim}}
+\subsection*{T6: Hashing, Eingabeprüfung und Datenbank (INOR), 7 Tests}
+\texttt{\detokenize{inor/tests/test_auth.py}}\par
+{\footnotesize\begin{verbatim}
+HashingTests
+  test_password_and_token_hashing
+  test_argon2id_is_used
+  test_input_validation
+DatabaseTests
+  test_schema_initializes_and_is_versioned
+  test_migration_from_version_one
+  test_database_newer_than_software_is_refused
+  test_foreign_keys_are_enforced
+\end{verbatim}}
+\subsection*{T7: Anmeldung, Token, Sperrung, Rollen, Audit (INOR), 11 Tests}
+\texttt{\detokenize{inor/tests/test_auth_api.py}}\par
+{\footnotesize\begin{verbatim}
+AuthApiTests
+  test_login_failures_are_uniform
+  test_protected_endpoints_require_token
+  test_me_and_logout_revoke_the_token
+  test_tokens_are_stored_hashed_only
+  test_expired_token_is_rejected
+  test_disabling_a_user_blocks_existing_token_immediately
+  test_admin_can_revoke_single_token
+  test_admin_endpoints_require_admin_role
+  test_last_admin_cannot_be_disabled_or_demoted
+  test_validation_errors_use_json_error_shape
+  test_audit_log_records_admin_actions
+\end{verbatim}}
+\subsection*{T8: Pakete, Rechte, Archive, Betrieb (INOR), 18 Tests}
+\texttt{\detokenize{inor/tests/test_packages.py}}\par
+{\footnotesize\begin{verbatim}
+PackageApiTests
+  test_publish_and_download_with_checksum
+  test_version_metadata_includes_dependencies
+  test_versions_sorted_by_pep440_not_creation
+  test_published_versions_are_immutable
+  test_withdrawn_version_is_hidden_and_not_downloadable_but_not_reusable
+  test_roles_gate_publishing
+  test_maintainer_needs_publish_permission_on_each_package
+  test_read_access_requires_package_permission
+  test_permission_listing
+  test_search_filters_and_escapes_wildcards
+  test_invalid_archives_are_rejected
+  test_missing_manifest_and_wrong_name_and_filename
+  test_upload_size_limit
+  test_invalid_package_name_rejected
+  test_duplicate_package_conflicts
+  test_publishing_is_audited
+OperationalTests
+  test_health_is_public_and_https_policy_applies
+  test_openapi_is_published
+\end{verbatim}}
+\subsection*{T9: Verwaltungs-Kommandozeile (INOR), 3 Tests}
+\texttt{\detokenize{inor/tests/test_cli.py}}\par
+{\footnotesize\begin{verbatim}
+CliTests
+  test_first_user_becomes_admin_and_workflow
+  test_short_password_and_last_admin_are_rejected
+  test_token_permission_and_audit_commands
+\end{verbatim}}
+\subsection*{T10: End-to-End mit echtem Server, 1 Tests}
+\texttt{\detokenize{tests/e2e/test_end_to_end.py}}\par
+{\footnotesize\begin{verbatim}
+EndToEnd
+  test_full_workflow
+\end{verbatim}}
+\textbf{Summe: 106 Tests}
