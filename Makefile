@@ -42,7 +42,7 @@ PROTOCOL_DEPS := $(call sources,$(PROTOCOL_DIR),! -name Testprotokoll.pdf) \
 COMPARISON_DEPS := $(call sources,$(COMPARISON_DIR),! -name Vergleich.pdf) $(SPEC_DIR)/vorspann.tex $(wildcard $(SPEC_DIR)/images/*)
 TEST_FILES := $(wildcard rion/tests/*.py inor/tests/*.py tests/e2e/*.py)
 
-.PHONY: all pdf presentation spec specs lastenheft pflichtenheft testprotokoll vergleich clean help
+.PHONY: all pdf presentation spec specs lastenheft pflichtenheft testprotokoll vergleich site serve clean help
 
 all: presentation spec testprotokoll vergleich
 pdf: all
@@ -59,6 +59,15 @@ pflichtenheft: $(PFLICHTENHEFT_PDF)
 testprotokoll: $(PROTOCOL_PDF)
 
 vergleich: $(COMPARISON_PDF)
+
+# The project page: needs hugo, Go and poppler (pdftoppm). It builds all PDFs first.
+site: all
+	@python3 site/prepare.py
+	@hugo --source site --minify
+
+serve: all
+	@python3 site/prepare.py
+	@hugo server --source site
 
 $(PRESENTATION_PDF): $(PRESENTATION_DEPS)
 	@echo "Building $@"
@@ -103,6 +112,7 @@ clean:
 	@for dir in $(PRESENTATION_DIR) $(SPEC_DIR) $(PROTOCOL_DIR) $(COMPARISON_DIR); do \
 		for ext in $(AUX); do rm -f $$dir/*.$$ext; done; \
 	done
+	@rm -rf site/public site/resources site/static/slides site/static/pdf
 	@rm -f $(PRESENTATION_PDF) $(LASTENHEFT_PDF) $(PFLICHTENHEFT_PDF) $(PROTOCOL_PDF) $(COMPARISON_PDF) $(GENERATED)
 
 help:
@@ -115,5 +125,7 @@ help:
 		'  make pflichtenheft  Build Pflichtenheft.pdf' \
 		'  make testprotokoll  Build Testprotokoll.pdf' \
 		'  make vergleich      Build Vergleich.pdf' \
+		'  make site           Build the project page into site/public' \
+		'  make serve          Show the project page at http://localhost:1313' \
 		'  make clean          Remove the PDFs, generated files and LaTeX helper files' \
 		'  make help           Show this help'

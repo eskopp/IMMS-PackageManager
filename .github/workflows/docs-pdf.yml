@@ -1,15 +1,15 @@
 name: docs-pdf
 
-# Builds the LaTeX documents. The PDFs are not stored in the repository,
-# they are build results and are kept as a workflow artifact.
+# Builds the LaTeX documents and the project page (rion.erikskopp.de). The PDFs are not stored in the repository,
+# they are build results, kept as a workflow artifact and offered on the project page.
 
 on:
   push:
     branches: [main]
     paths:
-      - "docs/spezifikation/**"
-      - "docs/testprotokoll/**"
-      - "docs/vergleich/**"
+      - "docs/**"
+      - "site/**"
+      - "examples/**"
       - "Praesentation/**"
       - "rion/tests/**"
       - "inor/tests/**"
@@ -17,9 +17,9 @@ on:
       - ".github/workflows/docs-pdf.yml"
   pull_request:
     paths:
-      - "docs/spezifikation/**"
-      - "docs/testprotokoll/**"
-      - "docs/vergleich/**"
+      - "docs/**"
+      - "site/**"
+      - "examples/**"
       - "Praesentation/**"
       - "rion/tests/**"
       - "inor/tests/**"
@@ -45,7 +45,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             texlive-latex-recommended texlive-latex-extra texlive-pictures \
-            texlive-fonts-recommended texlive-lang-german lmodern ghostscript
+            texlive-fonts-recommended texlive-lang-german lmodern ghostscript poppler-utils
 
       - name: Generate the test directory (Annex B of the Pflichtenheft)
         run: python3 docs/spezifikation/gen_testverzeichnis.py
@@ -99,3 +99,43 @@ jobs:
           name: pdf
           path: pdf/*.pdf
           if-no-files-found: error
+
+      - name: Install Go and Hugo
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: "0.170.1"
+          extended: true
+
+      - name: Prepare the project page (documentation, slides as images, PDFs)
+        run: python3 site/prepare.py --pdf-dir pdf
+
+      - name: Build the project page
+        run: hugo --source site --minify
+
+      - name: Keep the project page for deployment
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/public
+
+  deploy:
+    # Only on main. Pull requests build the page but never publish it.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
