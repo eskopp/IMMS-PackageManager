@@ -45,7 +45,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             texlive-latex-recommended texlive-latex-extra texlive-pictures \
-            texlive-fonts-recommended texlive-lang-german
+            texlive-fonts-recommended texlive-lang-german lmodern
 
       - name: Generate the test directory (Annex B of the Pflichtenheft)
         run: python3 docs/spezifikation/gen_testverzeichnis.py
