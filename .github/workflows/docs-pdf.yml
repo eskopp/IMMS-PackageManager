@@ -1,6 +1,6 @@
 name: docs-pdf
 
-# Builds the four LaTeX documents. The PDFs are not stored in the repository,
+# Builds the LaTeX documents. The PDFs are not stored in the repository,
 # they are build results and are kept as a workflow artifact.
 
 on:
@@ -9,6 +9,7 @@ on:
     paths:
       - "docs/spezifikation/**"
       - "docs/testprotokoll/**"
+      - "docs/vergleich/**"
       - "Praesentation/**"
       - "rion/tests/**"
       - "inor/tests/**"
@@ -18,6 +19,7 @@ on:
     paths:
       - "docs/spezifikation/**"
       - "docs/testprotokoll/**"
+      - "docs/vergleich/**"
       - "Praesentation/**"
       - "rion/tests/**"
       - "inor/tests/**"
@@ -59,6 +61,11 @@ jobs:
           export SOURCE_DATE_EPOCH="$(git log -1 --no-show-signature --format=%ct)" FORCE_SOURCE_DATE=1
           bash docs/testprotokoll/build.sh
 
+      - name: Build the comparison of 2022 and today
+        run: |
+          export SOURCE_DATE_EPOCH="$(git log -1 --no-show-signature --format=%ct)" FORCE_SOURCE_DATE=1
+          bash docs/vergleich/build.sh
+
       - name: Build the presentation (two passes)
         working-directory: Praesentation
         run: |
@@ -76,13 +83,14 @@ jobs:
 
       - name: Show the LaTeX log when a build failed
         if: failure()
-        run: tail -n 40 docs/spezifikation/*.log docs/testprotokoll/*.log Praesentation/*.log || true
+        run: tail -n 40 docs/spezifikation/*.log docs/testprotokoll/*.log Praesentation/*.log docs/vergleich/*.log || true
 
       - name: Collect the PDFs in one folder
         run: |
           mkdir pdf
           cp docs/spezifikation/Lastenheft.pdf docs/spezifikation/Pflichtenheft.pdf \
-             docs/testprotokoll/Testprotokoll.pdf Praesentation/imms-rion-inor.pdf pdf/
+             docs/testprotokoll/Testprotokoll.pdf docs/vergleich/Vergleich.pdf \
+             Praesentation/imms-rion-inor.pdf pdf/
           ls -l pdf
 
       - name: Keep the PDFs as a build artifact

@@ -14,6 +14,9 @@ TESTVERZEICHNIS_TEX := $(SPEC_DIR)/testverzeichnis.tex
 PROTOCOL_DIR := docs/testprotokoll
 PROTOCOL_PDF := $(PROTOCOL_DIR)/Testprotokoll.pdf
 
+COMPARISON_DIR := docs/vergleich
+COMPARISON_PDF := $(COMPARISON_DIR)/Vergleich.pdf
+
 # Fixed dates make the PDFs identical when the sources did not change.
 SOURCE_DATE_EPOCH := $(shell git log -1 --no-show-signature --format=%ct 2>/dev/null)
 ifneq ($(SOURCE_DATE_EPOCH),)
@@ -36,11 +39,12 @@ LASTENHEFT_DEPS := $(filter-out $(TESTVERZEICHNIS_TEX),$(SPEC_DEPS))
 # coverage against the Lastenheft.
 PROTOCOL_DEPS := $(call sources,$(PROTOCOL_DIR),! -name Testprotokoll.pdf) \
 	$(SPEC_DIR)/Lastenheft.tex $(SPEC_DIR)/vorspann.tex $(wildcard $(SPEC_DIR)/images/*)
+COMPARISON_DEPS := $(call sources,$(COMPARISON_DIR),! -name Vergleich.pdf) $(SPEC_DIR)/vorspann.tex $(wildcard $(SPEC_DIR)/images/*)
 TEST_FILES := $(wildcard rion/tests/*.py inor/tests/*.py tests/e2e/*.py)
 
-.PHONY: all pdf presentation spec specs lastenheft pflichtenheft testprotokoll clean help
+.PHONY: all pdf presentation spec specs lastenheft pflichtenheft testprotokoll vergleich clean help
 
-all: presentation spec testprotokoll
+all: presentation spec testprotokoll vergleich
 pdf: all
 
 presentation: $(PRESENTATION_PDF)
@@ -53,6 +57,8 @@ lastenheft: $(LASTENHEFT_PDF)
 pflichtenheft: $(PFLICHTENHEFT_PDF)
 
 testprotokoll: $(PROTOCOL_PDF)
+
+vergleich: $(COMPARISON_PDF)
 
 $(PRESENTATION_PDF): $(PRESENTATION_DEPS)
 	@echo "Building $@"
@@ -80,6 +86,10 @@ $(PFLICHTENHEFT_PDF): $(SPEC_DEPS) $(TESTVERZEICHNIS_TEX)
 	@cd $(SPEC_DIR) && \
 		for pass in 1 2 3; do $(LATEX) Pflichtenheft.tex >/dev/null || exit $$?; done
 
+$(COMPARISON_PDF): $(COMPARISON_DEPS)
+	@echo "Building $@"
+	@bash $(COMPARISON_DIR)/build.sh
+
 # build.sh generates ergebnisse.tex, abdeckung.tex and zahlen.tex and runs LaTeX three times.
 $(PROTOCOL_PDF): $(PROTOCOL_DEPS)
 	@echo "Building $@"
@@ -90,19 +100,20 @@ GENERATED := $(TESTVERZEICHNIS_TEX) $(addprefix $(PROTOCOL_DIR)/,abdeckung.tex e
 
 # The PDFs and the generated .tex files are build results, they are not stored in the repository.
 clean:
-	@for dir in $(PRESENTATION_DIR) $(SPEC_DIR) $(PROTOCOL_DIR); do \
+	@for dir in $(PRESENTATION_DIR) $(SPEC_DIR) $(PROTOCOL_DIR) $(COMPARISON_DIR); do \
 		for ext in $(AUX); do rm -f $$dir/*.$$ext; done; \
 	done
-	@rm -f $(PRESENTATION_PDF) $(LASTENHEFT_PDF) $(PFLICHTENHEFT_PDF) $(PROTOCOL_PDF) $(GENERATED)
+	@rm -f $(PRESENTATION_PDF) $(LASTENHEFT_PDF) $(PFLICHTENHEFT_PDF) $(PROTOCOL_PDF) $(COMPARISON_PDF) $(GENERATED)
 
 help:
 	@printf '%s\n' \
 		'Targets:' \
-		'  make all            Build all four PDFs' \
+		'  make all            Build all five PDFs' \
 		'  make presentation   Build the presentation PDF' \
 		'  make spec|specs     Build Lastenheft.pdf and Pflichtenheft.pdf' \
 		'  make lastenheft     Build Lastenheft.pdf' \
 		'  make pflichtenheft  Build Pflichtenheft.pdf' \
 		'  make testprotokoll  Build Testprotokoll.pdf' \
+		'  make vergleich      Build Vergleich.pdf' \
 		'  make clean          Remove the PDFs, generated files and LaTeX helper files' \
 		'  make help           Show this help'

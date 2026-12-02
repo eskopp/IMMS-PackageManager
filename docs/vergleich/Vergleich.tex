@@ -1,0 +1,182 @@
+% Vergleich der Version von 2022 mit dem heutigen Stand. Übersetzen mit docs/vergleich/build.sh
+\documentclass[fontsize=11pt,DIV=12,paper=a4,twoside=false,titlepage,numbers=noenddot,headsepline,footsepline]{scrreprt}
+\input{../spezifikation/vorspann}
+\graphicspath{{../spezifikation/}}
+\renewcommand{\stand}{02.12.2026}
+\renewcommand{\version}{0.9 (Entwurf zur Durchsicht)}
+\newcommand{\ausg}{\textcolor{stgruen}{\textbf{ausgeführt}}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\gel}{\textcolor{storange}{\textbf{gelesen}}}
+\begin{document}
+\titelseite{Vergleich 2022 und heute}{Was sich zwischen dem Studierendenprojekt von 2022 und dem heutigen Stand von RION und INOR geändert hat}
+\tableofcontents
+\clearpage
+
+\chapter{Auf einen Blick}
+
+\section{Was hier verglichen wird}
+Es gibt im Repository zwei Stände, die beide RION (das Programm auf dem Rechner der Anwenderin oder des Anwenders) und INOR (den Server für die Pakete) heißen:
+
+\begin{description}
+  \item[Stand 2022] Das Studierendenprojekt der TU Ilmenau in Zusammenarbeit mit dem IMMS. Es wurde nie fertig. Der Code liegt in den Ordnern \texttt{client/} und \texttt{server/} und ist mit dem Tag \texttt{uni-2022} eingefroren. Die Ordner stimmen bis auf zwei Zeilen in einer Abhängigkeitsdatei (\texttt{client/requirements.txt}) mit dem Tag überein.
+  \item[Heutiger Stand] Die Neuimplementierung in den Ordnern \texttt{rion/} und \texttt{inor/}, Stand 2.~Dezember 2026. Sie übernimmt keine Zeile Code aus dem Stand von 2022.
+\end{description}
+
+Weil kein Code übernommen wurde, ist ein Zeilenvergleich (ein \quotes{Diff}) sinnlos. Dieses Dokument vergleicht deshalb, \emph{was die beiden Stände können} und \emph{wie gut sie es können}.
+
+\section{Das Wichtigste in drei Sätzen}
+\begin{itemize}
+  \item Der Stand von 2022 läuft in der abgelegten Form nicht: Der Client bricht schon beim Start mit einem Fehler ab, und der Server gibt nur das Wort \quotes{Hallo} aus.
+  \item Der heutige Stand kann Pakete veröffentlichen, mit Abhängigkeiten auflösen, prüfen und sicher installieren, und er hat 158 automatische Tests sowie einen Praxistest auf einem echten Server.
+  \item Einiges aus 2022 gibt es heute nicht mehr oder noch nicht (zum Beispiel benannte Umgebungen und Handbuchseiten). Kapitel~\ref{kap:fehlt} listet das ehrlich auf.
+\end{itemize}
+
+\section{Zahlen}
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+  \toprule
+  & \textbf{2022} & \textbf{Heute}\\
+  \midrule
+  Python-Dateien im Programm (Client) & 8 & 12\\
+  Zeilen Python im Programm (Client) & 963 & 1601\\
+  Python-Dateien im Server & 4 & 9\\
+  Zeilen Python im Server & 68 & 1120\\
+  Automatische Tests & 0 & 158\\
+  Zeilen Testcode & 0 & 2218\\
+  Markdown-Dokumente in \texttt{docs/} & 0 & 12\\
+  \bottomrule
+\end{tabular}
+\end{center}
+\textit{So wurde gezählt:} Alle Zeilen der Python-Dateien, auch Kommentare und Leerzeilen. Für 2022 sind es die Ordner \texttt{client/} und \texttt{server/} im Tag \texttt{uni-2022} (beim Client mit \texttt{setup.py}). Für heute sind es \texttt{rion/src} und \texttt{inor/src}. Die 158 Tests sind 111 bei RION, 46 bei INOR und 1 End-zu-End-Test, ausgeführt mit \texttt{pytest} auf dem Stand vom 2.~Dezember 2026. Mehr Zeilen heißen nicht, dass etwas besser ist. Die Zahlen zeigen nur, dass der Server 2022 praktisch nicht vorhanden war.
+
+\chapter{Vergleich im Einzelnen}
+
+Die Tabelle gilt für den Stand 2022 so, wie der Code im Repository steht. Dinge, die nur in einer Beschreibung (\texttt{README}) angekündigt waren, sind als solche gekennzeichnet.
+
+{\small
+\begin{longtable}{@{}L{2.7cm}L{5.6cm}L{6.1cm}@{}}
+\toprule
+\textbf{Thema} & \textbf{2022} & \textbf{Heute}\\
+\midrule
+\endhead
+\textbf{Zusammenspiel von Client und Server} &
+Der Client holt Dateien über FTP mit TLS von einem FTP-Server. FTP ist ein altes Protokoll zum Dateiaustausch. Ein eigener Server, der Pakete verwaltet, fehlt: \texttt{inor} besteht aus einer Datei, die nur \quotes{Hallo} ausgibt. &
+INOR ist ein Webserver mit einer REST-Schnittstelle (der Client schickt Anfragen und erhält Antworten im festen Format). Er läuft hinter einem Proxy mit HTTPS. RION spricht nur diese Schnittstelle an.\\
+\addlinespace
+\textbf{Anmeldung} &
+Der Befehl \cmd{login} schreibt Benutzername und Passwort im Klartext in die Datei \texttt{rion.conf} im Home-Verzeichnis. &
+Das Passwort wird nur zum Anmelden gebraucht und nie gespeichert. RION speichert ein Zugriffs-Token in \texttt{credentials.ini} (Dateirechte nur für den Besitzer). Tokens lassen sich widerrufen. Passwörter brauchen mindestens 12 Zeichen und werden auf dem Server mit Argon2 abgelegt.\\
+\addlinespace
+\textbf{Benutzer und Rechte} &
+Nicht vorhanden. &
+Rollen (\texttt{admin}, \texttt{maintainer}, \texttt{user}), Rechte je Paket (lesen, veröffentlichen), Sperren von Konten und ein Protokoll aller wichtigen Aktionen.\\
+\addlinespace
+\textbf{Paketformat} &
+Ein \texttt{tar.gz}-Archiv mit Namen wie \texttt{name-vVersion.tar.gz}. Der Aufbau ist nirgends festgelegt. Die Beispielpakete enthalten erfundene Dateien. &
+Festgelegtes Format mit \texttt{manifest.json} und dem Ordner \texttt{payload}, beschrieben in \texttt{docs/package-format.md}. Das Archiv wird vor dem Auspacken geprüft.\\
+\addlinespace
+\textbf{Installation} &
+Das Archiv wird heruntergeladen und mit \texttt{tar.extractall()} ausgepackt. Eine Prüfsumme wird nicht verglichen: Die Funktion dafür existiert, wird aber nirgends aufgerufen. &
+Die Prüfsumme (SHA-256) wird verglichen. Das Archiv wird auf unerlaubte Pfade, Verknüpfungen und zu große Dateien geprüft. Die Installation ist ganz oder gar nicht: Bei einem Fehler oder Abbruch bleibt nichts zurück.\\
+\addlinespace
+\textbf{Abhängigkeiten} &
+Nicht umgesetzt. Die Handbuchseite sagt selbst: \quotes{No functioning dependency management was implemented}. &
+RION löst Abhängigkeiten auf, meldet Konflikte vor dem Herunterladen und kann mehrere Versionen nebeneinander installieren. Mit einer Sperrdatei (Lockfile) lässt sich ein Stand genau wiederholen.\\
+\addlinespace
+\textbf{Aktualisieren} &
+\cmd{update} lädt eine Datenbankdatei vom FTP-Server. \cmd{upgrade} lädt sie auch, vergleicht danach Listen, installiert aber nichts. &
+\cmd{update} fragt den Server nach neuen Versionen. \cmd{upgrade} installiert neuere Versionen neben den alten.\\
+\addlinespace
+\textbf{Umgebungen} &
+Benannte Umgebungen mit \cmd{venv create}, \cmd{venv list} und \cmd{venv remove}. &
+Gibt es nicht. Alle Pakete liegen in einem Installationsordner, parallele Versionen ersetzen den Zweck teilweise.\\
+\addlinespace
+\textbf{Befehle} &
+Im Code angemeldet sind \cmd{install}, \cmd{update}, \cmd{upgrade}, \cmd{version}, \cmd{remove}, \cmd{search}, \cmd{installer}, \cmd{uninstall}, \cmd{login}, \cmd{server}, \cmd{venv} und \cmd{info}. Das \texttt{README} verspricht zusätzlich \cmd{list}, \cmd{freeze}, \cmd{check} und \cmd{config}. Diese sind nicht angemeldet. &
+\cmd{config}, \cmd{login}, \cmd{logout}, \cmd{whoami}, \cmd{search}, \cmd{info}, \cmd{install}, \cmd{remove}, \cmd{update}, \cmd{upgrade}, \cmd{list}, \cmd{freeze}, \cmd{check} und \cmd{publish}. Dazu der Server-Befehl \cmd{inor} für Benutzer, Tokens, Rechte und das Protokoll.\\
+\addlinespace
+\textbf{Veröffentlichen} &
+Kein Befehl dafür. Die Beispielpakete entstanden mit einem Shell-Skript (\texttt{makepacs.sh}). &
+\cmd{rion publish} lädt ein Archiv hoch. Versionen sind unveränderlich und lassen sich zurückziehen.\\
+\addlinespace
+\textbf{Betrieb} &
+Vorgesehen war \texttt{pip install}. Das \texttt{README} sagt, die veröffentlichte Version diene nur dazu, den Namen zu schützen. Ein Server ließ sich nicht betreiben. &
+Docker und Compose, eine Anleitung für einen HTTPS-Proxy sowie Sicherung und Wiederherstellung (im Praxistest ausprobiert). Nichts wird automatisch bei PyPI veröffentlicht.\\
+\addlinespace
+\textbf{Tests und Automatik} &
+Keine Tests. Die Automatik (GitHub Actions) bestand aus einer Code-Analyse (CodeQL) und einem Workflow zum Hochladen bei PyPI. &
+158 automatische Tests, Workflows für RION, INOR und den End-zu-End-Test sowie für diese Dokumente, und ein Praxistest auf einem echten Server mit 29 Prüfgruppen.\\
+\addlinespace
+\textbf{Dokumentation} &
+\texttt{README} und zwei Handbuchseiten (\texttt{man}). &
+Zwölf Dokumente in \texttt{docs/} (Schnellstart, Aufbau, Paketformat, Befehle, Schnittstelle, Sicherheit und weitere), dazu Lastenheft, Pflichtenheft, Testprotokoll und Präsentation.\\
+\addlinespace
+\textbf{Betriebssysteme} &
+Der Code hat eine Umrechnung der Pfade für Windows. Ob es funktionierte, ist nicht belegt. &
+Entwickelt und getestet wird nur unter Linux.\\
+\bottomrule
+\end{longtable}}
+
+\chapter{Was am Stand von 2022 ausprobiert wurde}
+
+Aussagen über \quotes{kaputten} Code sollen nicht einfach behauptet werden. Deshalb wurde der Tag \texttt{uni-2022} in einen leeren Ordner entpackt und mit einem eigenen, leeren Home-Verzeichnis ausgeführt (Python 3.14, die Pakete \texttt{termcolor} und \texttt{packaging} aus der Anforderungsdatei installiert). \ausg{} heißt: es wurde gestartet und das Ergebnis gesehen. \gel{} heißt: es wurde im Code gelesen, aber nicht ausgeführt.
+
+\begin{longtable}{@{}L{0.9cm}L{9cm}L{3.6cm}@{}}
+\toprule
+\textbf{Nr.} & \textbf{Befund} & \textbf{Art}\\
+\midrule
+\endhead
+B1 & Der Client startet nicht. Schon \texttt{import rion} bricht mit \texttt{ImportError: cannot import name 'Errors'} ab, weil \texttt{helper.py} eine Klasse \texttt{Errors} verlangt, die in \texttt{errors.py} nicht existiert (dort steht nur eine Funktion). Das gilt für jeden Befehl, auch \cmd{installer}. & \ausg\\
+\addlinespace
+B2 & Der Server tut nichts. \texttt{python -m inor install foo} gibt nur \quotes{Hallo} aus und beendet sich ohne Fehler. Die Datei \texttt{handler.py} enthält eine einzige Kommentarzeile. & \ausg\\
+\addlinespace
+B3 & Die Datenbankklasse baut ihre SQL-Befehle aus Text zusammen. Ein Paketname wie \texttt{x' OR '1'='1} löschte beim Aufruf von \texttt{delete\_package} alle drei Einträge der Testtabelle, obwohl kein Paket so hieß. Das nennt man SQL-Injection. Geprüft wurde die Klasse direkt, weil der Client wegen B1 nicht startet. & \ausg\\
+\addlinespace
+B4 & Auch wenn B1 behoben wäre, würde \texttt{handler()} abbrechen: Der Name \texttt{start} wird beim Aufruf von \texttt{Rion(flags, start)} benutzt, ist aber nirgends definiert. & \gel\\
+\addlinespace
+B5 & Benutzername und Passwort werden im Klartext in \texttt{rion.conf} geschrieben (\cmd{login}). & \gel\\
+\addlinespace
+B6 & Heruntergeladene Pakete werden nicht gegen eine Prüfsumme geprüft, und \texttt{tar.extractall()} läuft ohne eigene Prüfung. Ob dabei Dateien außerhalb des Zielordners überschrieben werden könnten, hängt von der Python-Version ab: Neuere Versionen (ab 3.14) filtern standardmäßig, ältere nicht. & \gel\\
+\addlinespace
+B7 & Die Fehlerfunktion \texttt{error\_message} verwendet nicht definierte Namen (\texttt{colored}, \texttt{text}) und beendet das Programm mit \texttt{sys.exit(0)}, also mit dem Code für \quotes{alles in Ordnung}. Skripte könnten einen Fehler so nicht erkennen. & \gel\\
+\bottomrule
+\end{longtable}
+
+\textit{Einschränkung:} Die Befunde wurden mit Python 3.14 geprüft, nicht mit der Version, mit der das Projekt 2022 entstand. B1 und B2 hängen nicht von der Python-Version ab, weil die fehlende Klasse und die leere Datei auch dort fehlen würden. Zu B6 siehe oben.
+
+\chapter{Was 2022 hatte und heute fehlt}\label{kap:fehlt}
+
+\section{Aus 2022, aber heute nicht mehr vorhanden}
+\begin{itemize}
+  \item \textbf{Benannte Umgebungen} (\cmd{venv}). Parallele Versionen decken einen Teil des Zwecks ab, aber nicht, dass man getrennte Sätze von Paketen führt.
+  \item \textbf{Die Befehle} \cmd{installer}, \cmd{uninstall}, \cmd{server} und \cmd{version}. Die Einrichtung läuft heute über \cmd{config}, die Aktualisierung des Programms über \texttt{pip}.
+  \item \textbf{Handbuchseiten} (\texttt{man}). Es gibt sie nur im Altbestand (\texttt{client/man} und \texttt{server/man}). Für die Neuimplementierung gibt es die Befehlsreferenz in \texttt{docs/cli.md}.
+  \item \textbf{Die Umrechnung der Pfade für Windows.} Heute ist nur Linux getestet.
+  \item \textbf{Der Weg über FTP.} Er wurde bewusst durch die REST-Schnittstelle über HTTPS ersetzt.
+\end{itemize}
+
+\section{Auch heute noch nicht umgesetzt}
+Diese Punkte nennt auch das \texttt{README} des Projekts (und \texttt{docs/security.md}) als Lücken:
+\begin{itemize}
+  \item Signaturen für Pakete. Die Prüfsummen kommen vom selben Server wie das Archiv und schützen vor Übertragungsfehlern, nicht vor einem übernommenen Server.
+  \item Mehrere Server und ein Zwischenspeicher für den Betrieb ohne Netz.
+  \item Projektlokale Umgebungen.
+  \item Eine Begrenzung der Anmeldeversuche pro Zeit. Heute gibt es nur eine Obergrenze für gleichzeitige Passwortprüfungen, damit der Server nicht überlastet wird, und ein Beispiel für eine Begrenzung im Proxy. Dieses Beispiel ist nicht getestet.
+  \item Zurückgehen und Neu-Versuchen (Backtracking) bei der Auflösung der Abhängigkeiten.
+\end{itemize}
+
+\chapter{Einordnung}
+
+Der Stand von 2022 ist als Referenz sinnvoll: Er zeigt, was ursprünglich gewollt war (Pakete für Entwurfsdaten verteilen, mehrere Versionen, Befehle wie \cmd{install} und \cmd{search}), und er bleibt über den Tag \texttt{uni-2022} unverändert erhalten. Er ist aber in dieser Form weder lauffähig noch sicher, das \texttt{README} warnt ausdrücklich davor, und die Befunde in Kapitel~3 belegen es.
+
+Der heutige Stand ist eine Neuimplementierung derselben Idee, keine Reparatur. Er ist ein erster funktionierender Stand und wurde mit KI-Unterstützung geschrieben. Er ist noch nicht von einer Person vollständig geprüft oder unabhängig untersucht worden, die Tests und der Praxistest ersetzen das nicht.
+
+\section*{Quellen}
+\begin{itemize}
+  \item Stand 2022: Tag \texttt{uni-2022} im Repository, Ordner \texttt{client/} und \texttt{server/}.
+  \item Heutiger Stand: Zweig \texttt{main} am 2.~Dezember 2026 (nach dem Zusammenführen der Änderungen \#19 bis \#25).
+  \item Befunde B1 bis B3: Ausführung in einem leeren Ordner mit eigenem Home-Verzeichnis. Befunde B4 bis B7: Code gelesen.
+  \item Zahlen: Zeilenzählung (\texttt{wc -l}) und \texttt{pytest} auf dem genannten Stand.
+\end{itemize}
+
+\end{document}
