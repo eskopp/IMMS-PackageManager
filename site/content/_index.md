@@ -50,7 +50,7 @@ layout: hextra-home
   >}}
   {{< hextra/feature-card
     title="Betrieb mit Docker"
-    subtitle="INOR läuft als Container hinter einem HTTPS-Proxy. Sicherung und Wiederherstellung sind beschrieben und im Praxistest ausprobiert."
+    subtitle="INOR läuft als Container hinter einem HTTPS-Proxy, das fertige Image gibt es auf ghcr.io. Sicherung und Wiederherstellung sind beschrieben und im Praxistest ausprobiert."
     link="docs/docker/"
   >}}
   {{< hextra/feature-card
