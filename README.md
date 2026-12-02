@@ -76,6 +76,10 @@ See [docs/quickstart.md](docs/quickstart.md) for the full walk-through.
 | [docs/development.md](docs/development.md) | Development, tests, CI |
 | [examples/README.md](examples/README.md) | The synthetic demo packages |
 
+The documentation, the slides and the PDFs (Lastenheft, Pflichtenheft, test report) are also on
+https://rion.erikskopp.de. The PDFs are built from the LaTeX sources and are not stored in the
+repository, see [docs/development.md](docs/development.md).
+
 ## Status
 
 Working and tested: user and token management, roles plus per-package permissions, publishing
@@ -88,8 +92,10 @@ Not implemented (see [docs/security.md](docs/security.md) and
 package signatures, multiple servers, an offline cache, project-local environments, login
 rate limiting, backtracking in the resolver. RION is developed and tested on Linux only.
 
-Nothing is published to PyPI or a container registry automatically. The release workflows
-only run when started by hand and approved.
+Nothing is published automatically. The `publish` jobs of the release workflows run only when
+started by hand and wait for approval of the `release` environment. The INOR image was published
+once by hand to `ghcr.io/eskopp/inor:latest` (see [docs/docker.md](docs/docker.md)). RION is not
+on PyPI.
 
 ## License
 

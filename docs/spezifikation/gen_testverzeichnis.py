@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Erzeugt aus den echten Testdateien testverzeichnis.tex (Anhang B des Pflichtenhefts), testgruppen.tex (die
-Tabelle der Testgruppen) und testzahlen.tex (die Anzahlen als LaTeX-Makros für Pflichtenheft und Präsentation)."""
+Tabelle der Testgruppen) und testzahlen.tex (die Anzahlen als LaTeX-Makros für Pflichtenheft und Präsentation) und stand.tex (das Datum des
+letzten Commits als Makro \\stand). Dateien werden nur neu geschrieben, wenn sich der Inhalt ändert."""
 import ast
+import datetime
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -34,6 +37,23 @@ def tests_of(path: Path) -> list[tuple[str, list[str]]]:
             if names:
                 found.append((node.name, names))
     return found
+
+
+def write_if_changed(path: Path, text: str) -> None:
+    if not path.exists() or path.read_text(encoding="utf-8") != text:
+        path.write_text(text, encoding="utf-8")
+
+
+def commit_date() -> str:
+    """Date of the last commit as DD.MM.YYYY, or today if git is not available."""
+    try:
+        out = subprocess.run(["git", "log", "-1", "--no-show-signature", "--format=%cd",
+                              "--date=format:%d.%m.%Y"], cwd=ROOT, capture_output=True, text=True, check=True)
+        if re.fullmatch(r"\d\d\.\d\d\.\d{4}", out.stdout.strip()):
+            return out.stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        pass
+    return datetime.date.today().strftime("%d.%m.%Y")
 
 
 def package_of(file: str) -> str:
@@ -84,21 +104,24 @@ def main() -> None:
                 lines.extend(f"  {test}" for test in names)
             lines.append("\\end{verbatim}}")
     lines.append(f"\\textbf{{Summe: {total} Tests}}")
-    (folder / "testverzeichnis.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    write_if_changed(folder / "testverzeichnis.tex", "\n".join(lines) + "\n")
     groups = ["% Automatisch erzeugt von gen_testverzeichnis.py, nicht von Hand ändern.",
               "\\begin{longtable}{@{}p{1.6cm}p{8.1cm}p{1.7cm}p{2.4cm}@{}}",
               "\\toprule \\textbf{Gruppe} & \\textbf{Gegenstand} & \\textbf{Anzahl} & \\textbf{Paket}\\\\ \\midrule \\endhead",
               *rows, "\\midrule",
               f"\\multicolumn{{2}}{{@{{}}l}}{{\\textbf{{Summe}}}} & \\textbf{{{total}}} & \\\\",
               "\\bottomrule", "\\end{longtable}"]
-    (folder / "testgruppen.tex").write_text("\n".join(groups) + "\n", encoding="utf-8")
+    write_if_changed(folder / "testgruppen.tex", "\n".join(groups) + "\n")
     numbers = ["% Automatisch erzeugt von gen_testverzeichnis.py, nicht von Hand ändern.",
                f"\\newcommand{{\\ztGesamt}}{{{total}}}",
                f"\\newcommand{{\\ztRion}}{{{per_package['RION']}}}",
                f"\\newcommand{{\\ztInor}}{{{per_package['INOR']}}}",
                f"\\newcommand{{\\ztEnde}}{{{per_package['beide']}}}",
                f"\\newcommand{{\\ztGruppen}}{{{len(GROUPS)}}}"]
-    (folder / "testzahlen.tex").write_text("\n".join(numbers) + "\n", encoding="utf-8")
+    write_if_changed(folder / "testzahlen.tex", "\n".join(numbers) + "\n")
+    stand = ["% Automatisch erzeugt von gen_testverzeichnis.py, nicht von Hand ändern.",
+             f"\\newcommand{{\\stand}}{{{commit_date()}}}"]
+    write_if_changed(folder / "stand.tex", "\n".join(stand) + "\n")
     print(total, " ".join(f"{i}={c}" for i, c in counts))
 
 

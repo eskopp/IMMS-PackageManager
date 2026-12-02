@@ -340,7 +340,7 @@ example-1.0.0.tar.gz
 			\begin{column}{.46\textwidth}
 				\begin{block}{Tests}
 					\small
-					RION 97, INOR 39 und ein End-to-End-Test, alle grün, auch unter Python 3.10 und 3.13
+					RION \ztRion{}, INOR \ztInor{} und ein End-to-End-Test, alle grün, auch unter Python 3.10 und 3.13. Dazu ein Praxistest auf einem echten Server
 				\end{block}
 				\begin{block}{End-to-End}
 					\small
@@ -380,8 +380,8 @@ example-1.0.0.tar.gz
 					\begin{itemize}
 						\item Paketsignaturen
 						\item Mehrere Server, Offline-Cache
-						\item Login-Ratenbegrenzung
-						\item Praxistest auf dem Testserver
+						\item Login-Ratenbegrenzung (heute nur eine Obergrenze für gleichzeitige Passwortprüfungen)
+						\item Befunde des Praxistests auf dem Server erneut prüfen (im Code behoben)
 					\end{itemize}
 				\end{alertblock}
 			\end{column}
@@ -409,8 +409,8 @@ rion install demo-simmodels \
 			\end{column}
 			\begin{column}{.42\textwidth}
 				\begin{enumerate}\small
-					\item Praxistest auf dem Testserver hinter HTTPS
-					\item Pull Requests prüfen und freigeben
+					\item Praxistest wiederholen, auch Portscan und TLS-Mindestversion
+					\item Code von einer Person prüfen lassen
 					\item Signaturen, Cache, mehrere Server prüfen
 				\end{enumerate}
 			\end{column}
