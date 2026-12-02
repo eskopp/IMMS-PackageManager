@@ -1,0 +1,275 @@
+% Testprotokoll des Praxistests von RION und INOR. Übersetzen mit docs/testprotokoll/build.sh
+\documentclass[fontsize=11pt,DIV=12,paper=a4,twoside=false,titlepage,numbers=noenddot,headsepline,footsepline]{scrreprt}
+\input{../spezifikation/vorspann}
+\graphicspath{{../spezifikation/}}
+\input{zahlen}
+\newcommand{\sB}{\textcolor{stgruen}{\textbf{bestanden}}}
+\newcommand{\sT}{\textcolor{storange}{\textbf{teilweise}}}
+\newcommand{\sF}{\textcolor{strot}{\textbf{fehlgeschlagen}}}
+\newcommand{\sI}{\textcolor{stblau}{\textbf{Hinweis}}}
+\renewcommand{\version}{0.9 (Entwurf zur Durchsicht)}
+\begin{document}
+\titelseite{Testprotokoll}{Praxistest von RION und INOR auf einem echten Server}
+\tableofcontents
+\clearpage
+
+\chapter{Ergebnis in Kürze}
+
+\section{Zweck}
+Dieser Praxistest prüft, ob RION und INOR auf einem echten Server so arbeiten, wie die Dokumentation
+es sagt. Anders als die automatischen Tests nutzt er echtes HTTPS mit einem gültigen Zertifikat, ein
+echtes Netz zwischen zwei Rechnern, einen echten Neustart des Servers und Pakete, die über das
+Internet übertragen werden. Der Test lief am 1.~Dezember 2026 von 22:49 bis \testEnde{} Uhr.
+
+\section{Ergebnis}
+Es wurden \nGruppen{} Prüfgruppen ausgeführt, dazu kommen \nHinweise{} reine Beobachtungen.
+
+\begin{center}
+\begin{tabular}{@{}lr@{}}
+  \toprule
+  \sB & \nBestanden\\
+  \sT & \nTeilweise\\
+  \sF & \nFehlgeschlagen\\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Die Kernfunktionen bestehen: Installation, parallele Versionen, Lockfile, Konflikterkennung, Rechte,
+sofortige Sperrung von Benutzern, Sicherung mit Wiederherstellung, Neustart des Servers und die
+Abwehr von zwölf feindlichen Archiven. Drei Prüfgruppen bestehen nur teilweise. Dahinter stehen vier
+Befunde (Kapitel~\ref{kap:befunde}), von denen einer ernst genommen werden sollte:
+
+\begin{itemize}
+  \item \textbf{F-03, mittel bis hoch:} Viele gleichzeitige falsche Anmeldungen treiben den Server auf
+    über 1~GiB Speicher, weil es weder eine Ratenbegrenzung noch ein Speicherlimit gibt.
+  \item \textbf{F-02, mittel:} Nach einem harten Abbruch bleibt ein Zwischenverzeichnis dauerhaft
+    liegen, und \cmd{rion check} bleibt rot.
+  \item \textbf{F-01 und F-04, niedrig:} Strg-C zeigt einen langen Python-Traceback, und eine
+    Fehlermeldung nennt die auslösende Einstellung nicht.
+\end{itemize}
+
+Ein Test an einem Tag auf einem Server beweist keine Fehlerfreiheit. Er zeigt, dass die
+geprüften Abläufe unter den beschriebenen Bedingungen funktioniert haben. Was nicht geprüft wurde,
+steht in Kapitel~\ref{kap:abdeckung}.
+
+\chapter{Testumgebung und Vorgehen}
+
+\section{Server}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}p{3.6cm}X@{}}
+  \toprule
+  System & Debian GNU/Linux 13 (trixie), Kernel 6.12.118, x86\_64 \\
+  Ausstattung & 2 virtuelle Kerne (AMD EPYC-Rome), 3,8~GiB Arbeitsspeicher, 62~GB Platte (47~GB frei) \\
+  Software & Docker 29.10.0, Docker Compose 5.8.0, Python 3.13.5, nginx, \cmd{ufw}, \cmd{fail2ban} \\
+  Adresse & \texttt{minecraft.erikskopp.de}, IPv4 und IPv6 \\
+  Zertifikat & Let's Encrypt, gültig vom 17.11.2026 bis 15.02.2027, TLS~1.3 \\
+  Besonderheit & Auf dem Server läuft sonst ein Minecraft-Server (Docker-Container \texttt{mc}) mit einer Karte, die nginx auf Port 443 ausliefert \\
+  \bottomrule
+\end{tabularx}
+
+\section{Client und geprüfte Software}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}p{3.6cm}X@{}}
+  \toprule
+  Client & Arch Linux, Python 3.14, RION 0.1.0 in einem eigenen \texttt{venv}, \texttt{packaging} 26.4 \\
+  Zweiter Client & Der Server selbst: Debian 13 mit Python 3.13 (Prüfgruppe PT-29) \\
+  Geprüfter Stand & Hauptzweig des Repositorys, Commit \texttt{cbbc24d} (enthält die Konfigurationsdatei und alle bis dahin gemergten Änderungen) \\
+  INOR-Image & \texttt{python:3.12-slim}, 207~MB, in unter 45 Sekunden gebaut \\
+  Testdaten & Zehn synthetische Beispielpakete, dazu selbst erzeugte Test- und Feindarchive. Es wurden keine echten Daten verwendet \\
+  \bottomrule
+\end{tabularx}
+
+\section{Vorgehen}
+Der Server war vor dem Test als Snapshot gesichert. Der Zugang erfolgte als \texttt{root} über SSH mit dem
+Schlüssel aus dem Passwortmanager. Jeder Befehl lief über ein kleines Hilfsskript, das Zeitpunkt, Befehl,
+Dauer, Ausgabe und Rückgabewert in eine Rohdatei auf dem Rechner des Testers schrieb, nicht auf dem Server.
+Dieses Protokoll ist aus diesen Rohdateien entstanden. Die Ergebnisliste (Anhang~A) und die Abdeckung
+(Kapitel~\ref{kap:abdeckung}) werden von einem Skript aus den erfassten Ergebnissen erzeugt, damit keine Zahl von Hand
+abgeschrieben ist.
+
+Der Test begann mit einer Bestandsaufnahme, die nichts veränderte. Dann wurde INOR bereitgestellt, und von
+einem anderen Rechner aus wurden die Abläufe über das Internet durchgespielt.
+
+\section{Eingriffe am Server}
+Folgendes wurde am Server verändert. Der Snapshot macht alles rückgängig.
+\begin{itemize}
+  \item Ordner \texttt{/opt/imms-pt} mit Klon des Repositorys, Einstellungen, Sicherung, Messskripten und \texttt{venv}.
+  \item Docker-Projekt \texttt{imms-pt} (INOR-Container, Datenträger, Image).
+  \item nginx: ein zusätzlicher Server-Block auf Port 8443, der dasselbe Zertifikat nutzt. Der vorhandene Block auf 443 blieb unverändert.
+  \item \cmd{ufw}: eine zusätzliche Regel für Port 8443.
+  \item Der Container \texttt{mc} wurde angehalten und seine Neustartregel ausgeschaltet (siehe Befund B-01).
+  \item Am Ende stand \texttt{INOR\_MAX\_ARCHIVE\_MB} auf 50, das war der letzte Testschritt und nicht der Normalwert.
+\end{itemize}
+
+\section{Umgang mit Geheimnissen}
+Die Passwörter der vier Testkonten wurden zufällig erzeugt und nur über die Standardeingabe an den Server
+übergeben. Nach dem Test wurden alle Rohdateien auf diese Passwörter und auf alle ausgestellten Token durchsucht:
+Es gab keinen Treffer. In den Auszügen im Anhang~B sind die IP-Adresse des Servers und lokale Pfade maskiert.
+Die vollständigen Rohdateien gehören nicht ins Repository.
+
+\chapter{Durchführung und Ergebnisse}
+Die Kennungen \texttt{PT-nn} verweisen auf die Ergebnisliste in Anhang~A und, soweit abgedruckt, auf Auszüge in Anhang~B.
+
+\section{Bereitstellung}
+\textbf{PT-02, PT-03.} INOR wurde mit \cmd{docker compose up -d} gestartet und war nach 8 Sekunden gesund. Der Container
+läuft als Benutzer 10001, die Datenbank hat die Rechte 0600, und der Port ist nur an \texttt{127.0.0.1} gebunden. Mit
+\texttt{INOR\_REQUIRE\_HTTPS=true} lehnt INOR die Schnittstelle ohne HTTPS-Kopf mit \texttt{400 https\_required} ab, mit
+Kopf aber ohne Token antwortet es \texttt{401}, und \texttt{/health} bleibt ohne Anmeldung erreichbar.
+Ergebnis: \sB.
+
+\textbf{PT-06, HTTPS von außen.} Der zusätzliche nginx-Block auf Port 8443 liefert TLS~1.3 mit dem gültigen Zertifikat, der
+Name stimmt. Ein gefälschter Kopf \texttt{X-Forwarded-Proto: http} bringt nichts, weil nginx ihn überschreibt. Unverschlüsselt auf
+den TLS-Port wird mit \texttt{400} beantwortet, und die internen Ports 18000 und 8100 sind von außen nicht erreichbar.
+Der Aufbau entspricht dem nginx-Beispiel aus \texttt{docs/docker.md}, damit ist es nicht mehr nur ein ungetestetes Beispiel.
+Ergebnis: \sB.
+
+\section{Konten, Anmeldung und Konfiguration}
+\textbf{PT-05, PT-07, PT-08.} Die vier Testkonten wurden mit \cmd{inor user create} angelegt, das erste wurde Administrator. Mit
+\cmd{rion config init}, \cmd{set} und \cmd{show} wurde die neue Konfigurationsdatei gegen den echten Server benutzt, \cmd{show} nennt
+zu jedem Wert die Quelle. Ein falsches Passwort wird abgelehnt, das richtige liefert ein Token. Das Token liegt in
+\texttt{credentials.ini} mit Rechten 600 und steht nicht in \texttt{config.ini} (Rechte 644). Ergebnis: \sB.
+
+\section{Veröffentlichen}
+\textbf{PT-09.} Zehn Pakete wurden veröffentlicht (6,1 Sekunden für die ganze Schleife, die Einzeldauern ergeben zusammen 5,8 Sekunden). Die Prüfsumme des Servers stimmt mit der des lokal gebauten
+Archivs überein, und dieselbe Version nochmals wird als unveränderlich abgelehnt. \textbf{PT-16.} Zurückgezogene Versionen sind
+unsichtbar und nicht mehr ladbar, ihre Nummer bleibt reserviert, und ein Benutzer ohne Rolle darf nicht zurückziehen.
+\textbf{PT-24.} Von vier gleichzeitigen Uploads derselben Version gewinnt genau einer (\texttt{201}), die anderen drei bekommen
+\texttt{409}. Ergebnis aller drei: \sB.
+
+\section{Rechte, Sperrung und Audit}
+\textbf{PT-10.} Ohne Freigabe sieht ein Benutzer kein Paket, \cmd{info} antwortet wie bei einem nicht vorhandenen Paket.
+\textbf{PT-17.} Nach \cmd{inor user disable} bekommt dasselbe Token in derselben Sekunde ein \texttt{401}, die Neuanmeldung wird
+abgelehnt, und nach der Freigabe geht beides wieder. \textbf{PT-18.} Ein einzelnes Token lässt sich widerrufen, Rollen
+greifen (\texttt{403}), und der letzte Administrator kann nicht gesperrt werden. \textbf{PT-19.} Das Audit-Log hält Anmeldungen
+(auch gescheiterte und verweigerte), Konten, Rechte, Veröffentlichungen mit Prüfsumme, Zurückziehen und Widerruf fest, ohne
+Passwörter oder Token. Ergebnis aller drei: \sB.
+
+\section{Installation}
+\textbf{PT-11, PT-12.} Zwei Pakete, deren Abhängigkeiten verschiedene Bibliotheksversionen brauchen, wurden gemeinsam
+installiert: Es entstanden \texttt{demo-pdk} 1.0.0 und 2.0.0 sowie \texttt{demo-stdcells} 1.1.0 und 2.0.0 nebeneinander, in 1,1
+Sekunden. \cmd{check} meldet alles konsistent. Ein frischer zweiter Rechner installiert aus dem Lockfile dieselben sechs Pakete,
+und das Lockfile ist bei vertauschter Argumentreihenfolge byteweise gleich.
+\textbf{PT-13, PT-14, PT-15.} Ein Konflikt wird vor dem Download gemeldet, ein Zyklus lässt sich installieren, und \cmd{remove}
+schützt vor Abhängigen. \cmd{update} zeigt neue Versionen, \cmd{upgrade} installiert sie neben die alten.
+\textbf{PT-29.} Derselbe Ablauf funktioniert auf dem Server selbst unter Debian~13 mit Python~3.13. Ergebnis: \sB.
+
+\section{Sicherung, Wiederherstellung und Neustart}
+\textbf{PT-20.} Nach \texttt{docs/docker.md} wurde gesichert (11~KB), dann Container und Datenträger gelöscht. Der leere Server hatte
+0 Konten und 0 Archive. Nach der Wiederherstellung waren 9 Versionen mit allen Prüfsummen, 4 Konten, 15 Rechte und 42
+Audit-Einträge identisch mit dem Zustand vorher, alte Token galten wieder, und die Neuinstallation war konsistent.
+\textbf{PT-21.} Beim Neustart des Servers änderte sich die Boot-ID, der Neustart dauerte 15 Sekunden, per SSH war der Server nach spätestens 30 Sekunden wieder erreichbar, Docker, INOR,
+nginx und \cmd{ufw} liefen von selbst, und der Zustand war unverändert. Ergebnis beider: \sB.
+
+\section{Große Pakete und Gleichzeitigkeit}
+\textbf{PT-22.} Ein Paket mit 150~MB Zufallsdaten wurde in 9,2 Sekunden hochgeladen und in 9,6 Sekunden installiert. Der Client
+brauchte höchstens 36~MiB Arbeitsspeicher, der INOR-Container höchstens 85~MiB (im Ruhezustand 65~MiB). Die entpackte Datei ist
+bitgleich mit dem Original. \textbf{PT-25.} Drei parallele Installationen desselben Pakets liefen alle durch, der Server blieb bei
+höchstens 74~MiB. Das Streaming funktioniert also auf beiden Seiten. Ergebnis: \sB.
+
+\section{Abbruch}
+\textbf{PT-23a, Strg-C (SIGINT).} Mitten im Download abgebrochen, wird sauber aufgeräumt: kein Zwischenverzeichnis, nichts eingetragen,
+\cmd{check} konsistent. Statt einer kurzen Meldung erscheint aber ein langer Python-Traceback (Befund F-01).
+\textbf{PT-23d, harter Abbruch (SIGKILL).} Es ist nichts eingetragen, und \cmd{check} meldet den Rest mit Ergebnis 1. Das
+Zwischenverzeichnis mit der 6-MiB-Teildatei bleibt aber dauerhaft liegen, auch nach einer erfolgreichen Neuinstallation, und
+es gibt keinen Befehl zum Entfernen (Befund F-02). Ergebnis beider: \sT.
+
+\section{Feindliche Eingaben und Grenzen}
+\textbf{PT-27.} Zwölf feindliche Archive (Pfadumgehung, absoluter Pfad, Symlink, Hardlink, FIFO, Gerätedatei, Duplikat, unerwartete
+Datei im Stammverzeichnis, fehlendes oder ungültiges Manifest, falscher Name, kein Archiv) wurden über das Netz mit \texttt{400}
+und einer genauen Begründung abgelehnt. Eine Dekompressionsbombe mit einer 600-MiB-Datei wurde in 0,2 Sekunden abgelehnt, eine
+mit 400~MiB innerhalb der Grenzen angenommen (1,6 Sekunden, Server bei 80~MiB). Im Archivverzeichnis blieb nichts zurück.
+\textbf{PT-28, PT-30.} Die einstellbaren Größengrenzen greifen: Mit gesenktem \texttt{limits.max\_file\_mb} wird die große Datei vor
+dem Auspacken abgelehnt, mit gesenktem \texttt{limits.max\_archive\_mb} das große Paket vor dem Download, und am Server lehnt
+\texttt{INOR\_MAX\_ARCHIVE\_MB=50} einen 120-MB-Upload mit \texttt{413} ab. Ergebnis: \sB.
+\textbf{PT-26.} Hier liegt der größte Befund: Es gibt keine Sperre nach Fehlversuchen. 40 falsche Anmeldungen nacheinander
+(alle \texttt{401}) hindern die richtige Anmeldung nicht. 30 gleichzeitige falsche Anmeldungen trieben den Container auf
+1,1~GiB Speicher und beide Kerne auf 209~\%. Ergebnis: \sT.
+
+\chapter{Messwerte}
+\begin{longtable}{@{}p{8.3cm}p{6.2cm}@{}}
+\toprule \textbf{Messung} & \textbf{Wert}\\ \midrule \endhead
+Image bauen (auf dem Server) & unter 45 s, 207~MB\\
+Start bis \glqq gesund\grqq & 8 s\\
+\texttt{/health} über HTTPS von außen & 0,09 s\\
+Anmeldung (Argon2) & 0,38 bis 0,46 s\\
+10 Pakete veröffentlichen & 6,1 s für die Schleife; Summe der Einzeldauern 5,8 s\\
+6 Pakete installieren (Netz) & 1,07 s; aus Lockfile 1,11 s; nach Wiederherstellung 1,22 s\\
+150~MB hochladen & 9,23 s; Client höchstens 32,9~MiB; Container höchstens 76,0~MiB\\
+150~MB installieren & 9,57 s; Client höchstens 36,2~MiB; Container höchstens 85,4~MiB\\
+3 parallele Installationen à 150~MB & 25,6 s gesamt; je Client 36,1 bis 36,6~MiB; Container 74,4~MiB, CPU 82~\%\\
+4 gleichzeitige Uploads derselben Version & einmal \texttt{201} (0,28 s), dreimal \texttt{409}\\
+40 falsche Anmeldungen nacheinander & 8,3 s, alle \texttt{401}, Median 0,20 s\\
+30 falsche Anmeldungen gleichzeitig & 4,1 s, Median 3,40 s, Container 1102,8~MiB, CPU 208,8~\%\\
+Bombe 400~MiB (innerhalb der Grenzen) & 1,55 s, Container 80,4~MiB\\
+Bombe 600~MiB (über der Grenze) & abgelehnt nach 0,21 s\\
+Sicherung (Datenbank und 10 Archive) & 11\,040 Bytes\\
+Server-Neustart & Boot nach 15 s, per SSH erreichbar nach spätestens 30 s\\
+Container im Ruhezustand & 64,7~MiB Arbeitsspeicher\\
+\bottomrule
+\end{longtable}
+Alle Zeiten sind vom Rechner des Testers aus über das Internet gemessen, bei einer Verbindung von rund
+17~MB/s. Auf dem Server lief während der Messungen nichts anderes (der Minecraft-Container war angehalten).
+Der Speicherwert des Containers kommt aus \texttt{docker stats} und wurde etwa alle 1,5 Sekunden abgetastet,
+Spitzen dazwischen können fehlen.
+
+\chapter{Befunde}\label{kap:befunde}
+\begin{longtable}{@{}p{1.2cm}p{1.9cm}p{6.1cm}p{5.2cm}@{}}
+\toprule \textbf{Nr.} & \textbf{Gewicht} & \textbf{Befund} & \textbf{Empfehlung}\\ \midrule \endhead
+F-03 & mittel bis hoch & Die Anmeldung ist ohne Token erreichbar und prüft Passwörter mit Argon2, das je Versuch 64~MiB Speicher braucht. 30 gleichzeitige Versuche trieben den Container von 65 auf 1103~MiB und die CPU auf 209~\%. Es gibt weder Ratenbegrenzung noch Speicherlimit (PT-26). Auf diesem Server mit 3,8~GiB wäre ab etwa 60 gleichzeitigen Versuchen Speichermangel zu erwarten & \texttt{limit\_req} für \texttt{/api/v1/auth/login} im nginx-Beispiel der Doku, \texttt{mem\_limit} in \texttt{compose.yaml}, und in INOR die Zahl gleichzeitiger Passwortprüfungen begrenzen\\
+F-02 & mittel & Nach hartem Abbruch bleibt ein Zwischenverzeichnis \texttt{.staging-\dots} dauerhaft liegen. \cmd{rion check} meldet es für immer mit Ergebnis 1, es gibt keinen Befehl zum Aufräumen (PT-23d) & Verwaiste Zwischenverzeichnisse beim nächsten \cmd{install} erkennen und entfernen, oder einen Befehl zum Aufräumen anbieten\\
+F-01 & niedrig & Strg-C während des Downloads gibt einen langen Python-Traceback aus. Aufgeräumt wird trotzdem korrekt (PT-23a) & \texttt{KeyboardInterrupt} abfangen, kurze Meldung, Rückgabewert 130\\
+F-04 & niedrig & Überschreitet ein Paket \texttt{limits.max\_archive\_mb}, lautet die Meldung \glqq Download exceeds the expected size\grqq{} und nennt die Einstellung nicht (PT-28) & Meldung um Grenze und Namen der Einstellung ergänzen\\
+B-01 & nicht Teil des Projekts & Der Minecraft-Server auf dem Testsystem startet in einer Endlosschleife: Die Mod \glqq Practical Enchantments\grqq{} lädt nicht (\texttt{NoSuchMethodError} in \texttt{merlinlib}). Das war schon vor dem Test so und hat mit RION und INOR nichts zu tun (PT-04) & Mod und Bibliothek auf zueinander passende Versionen bringen\\
+\bottomrule
+\end{longtable}
+
+\section{Weitere Beobachtungen}
+\begin{itemize}
+  \item Die Antwort \texttt{413} auf den zu großen Upload kam nach 6,5 Sekunden, also erst nach dem Ende der Übertragung. Der Testclient sendet erst den ganzen Inhalt und liest dann die Antwort. Ob INOR früher abbricht, lässt sich damit nicht unterscheiden.
+  \item Mit aktivierter HTTPS-Pflicht lehnt INOR auch Aufrufe über \texttt{http://127.0.0.1} ab. RION erlaubt \texttt{localhost} ohne HTTPS, die Meldung \glqq HTTPS is required\grqq{} weist aber nicht auf die Einstellung am Server hin.
+  \item Nicht geprüft wurde, dass Token nach 24 Stunden ablaufen. Das deckt nur der automatische Test ab.
+\end{itemize}
+
+\section{Fehler im Testablauf}
+Beim Testen sind dem Tester mehrere eigene Fehler unterlaufen. Sie wurden bemerkt, die betroffenen Ergebnisse wurden
+nicht gewertet, und die Schritte wurden korrekt wiederholt:
+\begin{itemize}
+  \item Ein Skriptblock lief im falschen Arbeitsverzeichnis. Ein Vergleich meldete dadurch \glqq identisch\grqq{}, obwohl beide Seiten leer waren. Das wurde nicht gewertet, der Test (PT-12) wurde mit einer Prüfung auf nicht leere Daten wiederholt. Derselbe Fehler legte im Paketordner einen fremden Ordner \texttt{home} an (Hinweis in PT-13a).
+  \item Ein Installationsversuch scheiterte mit \glqq Token ungültig\grqq{}, weil die vorherige Sperrung des Kontos auch das Token des zweiten Rechners widerrufen hatte, was gewollt ist. Der Schritt wurde nach neuer Anmeldung wiederholt (PT-20k).
+  \item Eine Rollenprüfung lieferte \texttt{401} statt \texttt{403}, weil das Token zu dem Zeitpunkt widerrufen war. Sie wurde mit frischem Token wiederholt (PT-18i).
+  \item Die erste Speichermessung scheiterte, weil \texttt{/usr/bin/time} fehlt und weil ein \texttt{pkill} die eigene Shell beendete. Sie wurde mit einem anderen Werkzeug wiederholt (PT-22b).
+\end{itemize}
+
+\chapter{Abdeckung und Grenzen}\label{kap:abdeckung}
+\section{Abdeckung der Anforderungen}
+\input{abdeckung}
+
+\section{Nicht geprüft}
+\begin{itemize}
+  \item Port- und Dienstescan des Servers, Mindestversion von TLS und Sicherheitsheader (die geplanten Prüfungen wurden wegen der begrenzten Testzeit gestrichen).
+  \item Ablauf der Token nach 24 Stunden, Token-Lebensdauer unter Last.
+  \item Betrieb bei laufendem Minecraft-Server und damit knappem Arbeitsspeicher.
+  \item Andere Plattformen als Debian~13 und Arch Linux, andere Python-Versionen als 3.13 und 3.14 auf dem Server und Client (in der CI laufen 3.10 und 3.13).
+  \item Windows, macOS, RHEL und echte Anwender.
+  \item Dauerbetrieb, mehrere gleichzeitige Veröffentlichende über längere Zeit und sehr große Pakete über 150~MB.
+\end{itemize}
+Diese Punkte sind keine bestandenen, sondern offene Prüfungen.
+
+\chapter{Empfehlungen}
+\begin{enumerate}
+  \item F-03 beheben: Ratenbegrenzung für die Anmeldung im nginx-Beispiel, Speicherlimit im Compose, Begrenzung gleichzeitiger Passwortprüfungen in INOR. Danach den Test PT-26 wiederholen.
+  \item F-02 beheben: verwaiste Zwischenverzeichnisse automatisch erkennen und entfernen oder einen Aufräumbefehl anbieten.
+  \item F-01 und F-04: kurze Fehlermeldungen für Strg-C und für die Größengrenzen.
+  \item Das Pflichtenheft um den Nachweis \glqq Praxistest\grqq{} ergänzen. Dieses Protokoll liefert ihn für \nAbgedeckt{} der \nAnforderungen{} Anforderungen.
+  \item Die nicht geprüften Punkte nachholen, vor allem Portscan, TLS-Mindestversion und den Betrieb zusammen mit der Minecraft-Last.
+  \item Nach dem Beheben der Befunde den Praxistest als Regressionstest mit denselben Skripten wiederholen. Die Ergebnisliste lässt sich dann Zeile für Zeile vergleichen.
+\end{enumerate}
+
+\appendix
+\chapter{Ergebnisliste}
+\input{ergebnisse}
+
+\chapter{Auszüge aus den Rohprotokollen}
+Die Auszüge sind gekürzt, die IP-Adresse des Servers und lokale Pfade sind maskiert. Die vollständigen Rohprotokolle
+(\nGruppen{} Gruppen, Befehle mit Zeitpunkt und Dauer) liegen beim Tester und sind nicht Teil des Repositorys.
+\input{rohauszuege}
+
+\end{document}
