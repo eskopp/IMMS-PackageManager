@@ -135,6 +135,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"rion: error: {exc}", file=sys.stderr)
     except OSError as exc:
         print(f"rion: error: {exc}", file=sys.stderr)
+    except KeyboardInterrupt:
+        print("rion: interrupted", file=sys.stderr)
+        return 130
     return 1
 
 

@@ -7,7 +7,8 @@ rion [-v] <command> ...
 ```
 
 `-v` prints progress messages. Errors go to stderr and give exit code 1. `rion check` also
-exits 1 when it finds problems.
+exits 1 when it finds problems. Pressing Ctrl-C stops the command with the short message
+`rion: interrupted` and exit code 130; temporary files of an unfinished installation are removed.
 
 | Command | Description |
 |---|---|
