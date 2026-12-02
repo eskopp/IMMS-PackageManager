@@ -36,7 +36,10 @@ These are real gaps, not hidden ones:
 - **No package signatures.** SHA-256 values come from the same server as the archive. They
   catch corruption and, with a lockfile, a server that changes a published version. They do
   not protect against a compromised server. Signing is a candidate for a later version.
-- **No rate limiting or lockout on login.** Use the reverse proxy to limit request rates.
+- **No lockout on login.** Accounts are never locked, so an attacker cannot lock out a user.
+  INOR limits how many password checks run at once (`INOR_MAX_CONCURRENT_HASHES`) and answers
+  `503` when it is busy, so a flood cannot exhaust memory. Limiting the request rate per client
+  is the job of the reverse proxy, see [docker.md](docker.md).
 - **Upload size is checked while reading.** The body is received (and spooled to disk by the
   framework) before the limit applies when a client sends no `Content-Length`. Set a body size
   limit in the reverse proxy as well.

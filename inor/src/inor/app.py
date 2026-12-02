@@ -3,7 +3,9 @@ import json
 import logging
 import secrets
 import sqlite3
-from collections.abc import Awaitable, Callable
+import threading
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import contextmanager
 from typing import Annotated, Any, Literal, TypeVar
 
 from fastapi import APIRouter, Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
@@ -75,6 +77,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings.archive_dir.mkdir(parents=True, exist_ok=True)
     database = Database(settings.database_path)
     dummy_hash = hash_password("not-a-real-password-for-timing")
+    hash_slots = threading.BoundedSemaphore(settings.max_concurrent_hashes)
+
+    @contextmanager
+    def hash_slot() -> Iterator[None]:
+        """Argon2 needs about 64 MiB per check, so only a few checks may run at the same time.
+
+        Everybody else waits a short while and then gets a clear 503, instead of the server
+        running out of memory under a flood of login attempts.
+        """
+        if not hash_slots.acquire(timeout=settings.hash_wait_seconds):
+            raise error(503, "busy", "The server is busy, try again shortly", {"Retry-After": "5"})
+        try:
+            yield
+        finally:
+            hash_slots.release()
 
     app = FastAPI(title="INOR Package Server", version="0.1.0")
     router = APIRouter(prefix="/api/v1")
@@ -178,7 +195,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "SELECT id, password_hash, disabled FROM users WHERE username = ?",
                 (body.username,),
             ).fetchone()
-            valid = verify_password(body.password, user["password_hash"] if user else dummy_hash)
+            with hash_slot():
+                valid = verify_password(body.password, user["password_hash"] if user else dummy_hash)
             now = utc_now()
             if user is None or not valid:
                 write_audit(connection, None, "auth.login_failed", body.username[:64], now)
@@ -380,8 +398,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @router.post("/admin/users", status_code=201)
     def admin_create_user(body: CreateUserRequest,
                           user: sqlite3.Row = Depends(require_role("admin"))) -> dict:
-        user_id = admin_call(admin.create_user, body.username, body.password, body.role,
-                             user["id"])
+        with hash_slot():
+            user_id = admin_call(admin.create_user, body.username, body.password, body.role,
+                                 user["id"])
         return {"id": user_id, "username": body.username, "role": body.role}
 
     @router.get("/admin/users")

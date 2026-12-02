@@ -25,11 +25,27 @@ Configuration comes from environment variables. Nothing secret is built into the
 | `INOR_ARCHIVE_DIR` | `$INOR_DATA_DIR/archives` | Archive directory |
 | `INOR_TOKEN_TTL_HOURS` | `24` | Lifetime of access tokens |
 | `INOR_MAX_ARCHIVE_MB` | `2048` | Largest accepted upload |
+| `INOR_MAX_CONCURRENT_HASHES` | `4` | How many password checks may run at the same time (see below) |
+| `INOR_HASH_WAIT_SECONDS` | `10` | How long a request waits for a free password check before it gets `503` |
+| `INOR_MEMORY_LIMIT` | `768m` | Memory limit of the container in `compose.yaml` (compose variable) |
 | `INOR_REQUIRE_HTTPS` | `false` | Refuse requests that did not arrive over HTTPS |
 | `INOR_PORT` | `8000` | Host port in `compose.yaml` (compose variable) |
 
 Set values in a `.env` file next to `compose.yaml` or in the shell. For production set
 `INOR_REQUIRE_HTTPS=true` and run behind a TLS-terminating proxy.
+
+## Load from password checks
+
+A password check (Argon2id) deliberately needs about 64 MiB of memory and some CPU time. A flood
+of login attempts could therefore use up the memory of the host. Three layers protect against
+this:
+
+1. INOR runs at most `INOR_MAX_CONCURRENT_HASHES` password checks at once. A request that finds
+   no free slot within `INOR_HASH_WAIT_SECONDS` gets `503` with code `busy` and a `Retry-After`
+   header. This also applies to creating users, which hashes a password as well.
+2. `compose.yaml` limits the container memory (`INOR_MEMORY_LIMIT`), so a problem stays inside
+   the container and does not affect other services on the same host.
+3. The reverse proxy limits how often a client may call the login (see the example below).
 
 ## HTTPS reverse proxy
 
@@ -40,12 +56,24 @@ send) and should limit the body size.
 Example for nginx (not tested as part of this repository):
 
 ```nginx
+# in the http block
+limit_req_zone $binary_remote_addr zone=inor_login:10m rate=5r/s;
+
 server {
     listen 443 ssl;
     server_name packages.example.org;
     # ssl_certificate / ssl_certificate_key ...
 
     client_max_body_size 2g;
+
+    # Limit login attempts per client address (zone is defined in the http block)
+    location = /api/v1/auth/login {
+        limit_req zone=inor_login burst=5 nodelay;
+        limit_req_status 429;
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
 
     location / {
         proxy_pass http://127.0.0.1:8000;

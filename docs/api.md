@@ -32,6 +32,7 @@ If the server runs with `INOR_REQUIRE_HTTPS=true`, requests that did not arrive 
 | 404 | Not found, **or** not readable by you |
 | 409 | Conflict: package exists, version exists, last administrator |
 | 413 | Upload larger than `INOR_MAX_ARCHIVE_MB` |
+| 503 | Busy: too many password checks at once, retry after the `Retry-After` seconds |
 
 ## Health
 

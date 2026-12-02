@@ -9,8 +9,11 @@ services:
       INOR_TOKEN_TTL_HOURS: "24"
       INOR_REQUIRE_HTTPS: "${INOR_REQUIRE_HTTPS:-false}"
       INOR_MAX_ARCHIVE_MB: "${INOR_MAX_ARCHIVE_MB:-2048}"
+      INOR_MAX_CONCURRENT_HASHES: "${INOR_MAX_CONCURRENT_HASHES:-4}"
+      INOR_HASH_WAIT_SECONDS: "${INOR_HASH_WAIT_SECONDS:-10}"
     volumes:
       - inor-data:/var/lib/inor
+    mem_limit: "${INOR_MEMORY_LIMIT:-768m}"
     restart: unless-stopped
 
 volumes:
