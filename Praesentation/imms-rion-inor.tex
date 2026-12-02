@@ -3,9 +3,10 @@
 \documentclass[aspectratio=169]{beamer}
 \usepackage[ngerman]{babel}
 \usepackage[utf8]{inputenc}
+\input{../docs/spezifikation/testzahlen} % erzeugt von docs/spezifikation/gen_testverzeichnis.py
 
 \title{RION und INOR}
-\subtitle{Ein Paketmanager mit Client und Server\\[1mm]{\small Software und Folien mit KI-Unterstützung (Claude) erstellt}}
+\subtitle{Ein Paketmanager mit Client und Server}
 \author{Erik Skopp}
 \institute{Technische Universität Ilmenau}
 
@@ -15,6 +16,30 @@
 \def\footercontent{\insertsection\ \textbar\ \insertauthor\ \textbar\ mit KI (Claude) erstellt}
 
 \usetheme{TUIl}
+% Titelfolie: Der Text steht in einem weißen Band über der Fußzeile, damit er auf dem Foto lesbar bleibt
+% und der Wafer sowie das Gesicht sichtbar bleiben. Die Vorlage der Universität bleibt unverändert,
+% nur das Muster der Titelseite wird hier ersetzt.
+\setbeamertemplate{title page}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[name=band, anchor=south west, fill=white, fill opacity=0.93, text opacity=1,
+          inner xsep=11mm, inner ysep=5mm, minimum width=\paperwidth, text width=\dimexpr\paperwidth-22mm\relax,
+          align=left] at ([yshift=11mm]current page.south west) {%
+      \begin{minipage}[c]{0.5\linewidth}
+        {\raggedright\fontsize{25}{29}\selectfont\bfseries\color{TUIl-orange}\inserttitle\par}
+        \vspace{1mm}
+        {\color{TUIl-orange}\rule{26mm}{1.4pt}\par}
+      \end{minipage}\hfill
+      \begin{minipage}[c]{0.46\linewidth}
+        {\raggedright\Large\bfseries\color{TUIl-blue}\insertsubtitle\par}
+        \vspace{2.5mm}
+        {\raggedright\small\bfseries\color{TUIl-blue}\insertauthor\par}
+        {\raggedright\footnotesize\color{TUIl-blue}\insertinstitute\par}
+        \vspace{1.5mm}
+        {\raggedright\scriptsize\color{TUIl-grey}Mit KI-Unterstützung (Claude) erstellt\par}
+      \end{minipage}
+    };
+    \fill[TUIl-orange] (band.north west) rectangle ([yshift=-1.3mm]band.north east);
+  \end{tikzpicture}}
 \usetikzlibrary{shapes.geometric, arrows.meta}
 % Logos in der Fußzeile jeder Folie. Das TU-Logo gehört zur Vorlage. Das IMMS-Logo erscheint,
 % sobald die Datei images/imms-logo.pdf, .png oder .jpg vorhanden ist.
@@ -89,7 +114,7 @@
 			\item Die neue Version von RION und INOR wurde von der KI \textbf{Claude} (Anthropic) geschrieben, auf Anweisung von Erik Skopp
 			\item Das betrifft Quelltext, Tests, Beispielpakete, Dokumentation, Lasten- und Pflichtenheft und diese Folien
 			\item Erik Skopp hat Ziele und Anforderungen vorgegeben und die Arbeit gesteuert, er hat den Quelltext nicht von Hand geschrieben
-			\item Alles ist getestet (137 Tests), aber nicht unabhängig geprüft
+			\item Alles ist getestet (\ztGesamt{} Tests), aber nicht unabhängig geprüft
 			\item Der Stand von 2022 (\texttt{client/}, \texttt{server/}) ist älter und stammt nicht von der KI
 		\end{itemize}
 	}

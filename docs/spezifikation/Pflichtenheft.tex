@@ -1,6 +1,7 @@
 % Pflichtenheft RION und INOR. Übersetzen mit docs/spezifikation/build.sh
 \documentclass[fontsize=11pt,DIV=12,paper=a4,twoside=false,titlepage,numbers=noenddot,headsepline,footsepline]{scrreprt}
 \input{vorspann}
+\input{testzahlen} % erzeugt von gen_testverzeichnis.py
 \newcommand{\umsetzungskopf}{\toprule \textbf{ID} & \textbf{Status} & \textbf{Umsetzung} & \textbf{Nachweis}\\ \midrule \endhead}
 \begin{document}
 \titelseite{Pflichtenheft}{Wie RION und INOR die Anforderungen umsetzen}
@@ -26,7 +27,7 @@ Texte nicht selbst verfasst und noch nicht vollständig geprüft. Der Stand von 
 
 \section{Stand}
 Beschrieben wird der Stand des Repositorys vom \stand. Die beiden Pakete tragen die Version
-0.1.0. Es gibt 137 automatisierte Tests: 97 für RION, 39 für INOR und einen
+0.1.0. Es gibt \ztGesamt{} automatisierte Tests: \ztRion{} für RION, \ztInor{} für INOR und einen
 End-to-End-Test. Sie laufen unter Python 3.10 und 3.13.
 
 Der beschriebene Stand ist in den Hauptzweig des Repositorys übernommen. Dies ist ein
@@ -43,7 +44,7 @@ Auftraggeber, der ihn freigegeben hat.
   \bottomrule
 \end{tabularx}
 
-Nachweise verweisen auf Testgruppen (T1 bis T10, siehe Kapitel~\ref{kap:test}) oder auf
+Nachweise verweisen auf Testgruppen (T1 bis T\ztGruppen, siehe Kapitel~\ref{kap:test}) oder auf
 manuelle Prüfungen (Abschnitt~\ref{sec:manuell}). \emph{Entwurf} bedeutet: Die Eigenschaft folgt
 aus dem Aufbau des Programms, es gibt aber keinen eigenen Testfall dafür.
 
@@ -192,9 +193,9 @@ LH-U02 & \stE & Entwickelt und getestet unter Linux. & Manuell\\
 LH-U03 & \stE & RION nutzt außer der Standardbibliothek nur \texttt{packaging}. INOR nutzt \texttt{fastapi}, \texttt{uvicorn}, \texttt{argon2-cffi}, \texttt{python-multipart} und \texttt{packaging}. Die Begründung steht in \texttt{docs/architecture.md}. & Durchsicht\\
 LH-Q01 bis LH-Q08 & \stT & Siehe Kapitel~\ref{kap:qualitaet}. & dort\\
 LH-E01 & \stE & \cmd{mypy --disallow-untyped-defs --disallow-incomplete-defs} meldet keine Befunde. & mypy\\
-LH-E02 & \stE & 97 plus 39 Tests und ein End-to-End-Test. & T1 bis T10\\
+LH-E02 & \stE & \ztRion{} plus \ztInor{} Tests und ein End-to-End-Test. & T1 bis T\ztGruppen\\
 LH-E03 & \stE & Siehe Abschnitt~\ref{sec:e2e}. Die Reihenfolge weicht an einer Stelle ab. & T10\\
-LH-E04 & \stT & Workflows für RION, INOR und End-to-End. Ein erster Lauf auf Pull Requests ist bestanden. Die Jobs zum Veröffentlichen wurden nie ausgeführt. & CI\\
+LH-E04 & \stT & Workflows für RION, INOR und End-to-End. Der Lauf auf Pull Requests ist bestanden. Der Job zum Veröffentlichen des INOR-Images wurde einmal von Hand ausgeführt (am 2.~Dezember 2026, das Image liegt auf \texttt{ghcr.io}), der Job zum Veröffentlichen von RION bei PyPI nie. Die Umgebung \texttt{release} hatte dabei noch keinen Pflicht-Prüfer. & CI\\
 LH-E05 & \stE & Veröffentlichen läuft nur bei Handstart mit gesetztem Haken und Freigabe der Umgebung \texttt{release}. & Durchsicht\\
 LH-E06 & \stE & Zwei \texttt{pyproject.toml}, zwei Pakete. & Durchsicht\\
 LH-E07 & \stE & MIT. & Durchsicht\\
@@ -369,22 +370,7 @@ End-to-End-Test mit einem echten Serverprozess und den echten Befehlen. Alle Tes
 \cmd{python -m unittest}.
 
 \section{Testgruppen}
-\begin{longtable}{@{}p{1.6cm}p{8.1cm}p{1.7cm}p{2.4cm}@{}}
-\toprule \textbf{Gruppe} & \textbf{Gegenstand} & \textbf{Anzahl} & \textbf{Paket}\\ \midrule \endhead
-T1 & Archivprüfung und Entpacken & 12 & RION\\
-T2 & Auflösung der Abhängigkeiten & 16 & RION\\
-T3 & Installieren, Entfernen, Prüfen, Lockfile, Aktualisieren, Rückbau & 25 & RION\\
-T4 & Konfigurationsdatei, Befehle \cmd{rion config}, Token-Datei, Migration, Übertragungsregeln & 35 & RION\\
-T5 & HTTP-Client: Weiterleitungen, Streaming, Abbruch, Upload & 9 & RION\\
-T6 & Hashing, Eingabeprüfung, Datenbank, Migration & 7 & INOR\\
-T7 & Anmeldung, Token, Sperrung, Rollen, Audit & 11 & INOR\\
-T8 & Pakete, Rechte, Archive, Größenlimit, HTTPS-Regel, OpenAPI & 18 & INOR\\
-T9 & Verwaltungs-Kommandozeile & 3 & INOR\\
-T10 & End-to-End & 1 & beide\\
-\midrule
-\multicolumn{2}{@{}l}{\textbf{Summe}} & \textbf{137} & \\
-\bottomrule
-\end{longtable}
+\input{testgruppen}
 Das vollständige Verzeichnis aller Tests steht in Anhang~B. Es wird aus dem Quelltext erzeugt.
 
 \section{End-to-End-Ablauf}\label{sec:e2e}

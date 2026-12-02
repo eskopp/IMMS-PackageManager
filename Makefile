@@ -10,6 +10,10 @@ SPEC_DIR := docs/spezifikation
 LASTENHEFT_PDF := $(SPEC_DIR)/Lastenheft.pdf
 PFLICHTENHEFT_PDF := $(SPEC_DIR)/Pflichtenheft.pdf
 TESTVERZEICHNIS_TEX := $(SPEC_DIR)/testverzeichnis.tex
+TESTZAHLEN_TEX := $(SPEC_DIR)/testzahlen.tex
+TESTGRUPPEN_TEX := $(SPEC_DIR)/testgruppen.tex
+# gen_testverzeichnis.py writes these three files in one run
+TEST_GENERATED := $(TESTVERZEICHNIS_TEX) $(TESTZAHLEN_TEX) $(TESTGRUPPEN_TEX)
 
 PROTOCOL_DIR := docs/testprotokoll
 PROTOCOL_PDF := $(PROTOCOL_DIR)/Testprotokoll.pdf
@@ -31,10 +35,10 @@ sources = $(shell find $(1) -type f \
 	\( -name '*.tex' -o -name '*.sty' -o -name '*.jpg' -o -name '*.png' -o -name '*.pdf' -o -name '*.tsv' -o -name '*.py' \) \
 	$(2))
 
-PRESENTATION_DEPS := $(call sources,$(PRESENTATION_DIR),! -name imms-rion-inor.pdf)
+PRESENTATION_DEPS := $(call sources,$(PRESENTATION_DIR),! -name imms-rion-inor.pdf) $(TESTZAHLEN_TEX)
 SPEC_DEPS := $(call sources,$(SPEC_DIR),! -name Lastenheft.pdf ! -name Pflichtenheft.pdf)
 # The Lastenheft does not contain the generated test directory.
-LASTENHEFT_DEPS := $(filter-out $(TESTVERZEICHNIS_TEX),$(SPEC_DEPS))
+LASTENHEFT_DEPS := $(filter-out $(TEST_GENERATED),$(SPEC_DEPS))
 # The test protocol shares the preamble and logos with the specification and measures its
 # coverage against the Lastenheft.
 PROTOCOL_DEPS := $(call sources,$(PROTOCOL_DIR),! -name Testprotokoll.pdf) \
@@ -85,12 +89,15 @@ $(TESTVERZEICHNIS_TEX): $(SPEC_DIR)/gen_testverzeichnis.py $(TEST_FILES)
 	@echo "Generating $@"
 	@python3 $(SPEC_DIR)/gen_testverzeichnis.py >/dev/null
 
+$(TESTZAHLEN_TEX) $(TESTGRUPPEN_TEX): $(TESTVERZEICHNIS_TEX)
+	@test -f $@
+
 $(LASTENHEFT_PDF): $(LASTENHEFT_DEPS)
 	@echo "Building $@"
 	@cd $(SPEC_DIR) && \
 		for pass in 1 2 3; do $(LATEX) Lastenheft.tex >/dev/null || exit $$?; done
 
-$(PFLICHTENHEFT_PDF): $(SPEC_DEPS) $(TESTVERZEICHNIS_TEX)
+$(PFLICHTENHEFT_PDF): $(SPEC_DEPS) $(TEST_GENERATED)
 	@echo "Building $@"
 	@cd $(SPEC_DIR) && \
 		for pass in 1 2 3; do $(LATEX) Pflichtenheft.tex >/dev/null || exit $$?; done
@@ -105,7 +112,7 @@ $(PROTOCOL_PDF): $(PROTOCOL_DEPS)
 	@bash $(PROTOCOL_DIR)/build.sh
 
 AUX := aux log out toc nav snm vrb fls fdb_latexmk synctex.gz
-GENERATED := $(TESTVERZEICHNIS_TEX) $(addprefix $(PROTOCOL_DIR)/,abdeckung.tex ergebnisse.tex zahlen.tex)
+GENERATED := $(TEST_GENERATED) $(addprefix $(PROTOCOL_DIR)/,abdeckung.tex ergebnisse.tex zahlen.tex)
 
 # The PDFs and the generated .tex files are build results, they are not stored in the repository.
 clean:
