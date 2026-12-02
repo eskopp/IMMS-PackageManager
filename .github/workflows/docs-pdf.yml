@@ -1,14 +1,15 @@
 name: docs-pdf
 
+# Builds the four LaTeX documents. The PDFs are not stored in the repository,
+# they are build results and are kept as a workflow artifact.
+
 on:
   push:
     branches: [main]
     paths:
       - "docs/spezifikation/**"
       - "docs/testprotokoll/**"
-      - "!docs/spezifikation/Lastenheft.pdf"
-      - "!docs/spezifikation/Pflichtenheft.pdf"
-      - "!docs/testprotokoll/Testprotokoll.pdf"
+      - "Praesentation/**"
       - "rion/tests/**"
       - "inor/tests/**"
       - "tests/e2e/**"
@@ -17,22 +18,19 @@ on:
     paths:
       - "docs/spezifikation/**"
       - "docs/testprotokoll/**"
-      - "!docs/spezifikation/Lastenheft.pdf"
-      - "!docs/spezifikation/Pflichtenheft.pdf"
-      - "!docs/testprotokoll/Testprotokoll.pdf"
+      - "Praesentation/**"
       - "rion/tests/**"
       - "inor/tests/**"
       - "tests/e2e/**"
       - ".github/workflows/docs-pdf.yml"
   workflow_dispatch:
 
-# The push step needs write access. Pull requests only build and upload the PDFs.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: docs-pdf-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -40,12 +38,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install LaTeX
+      - name: Install LaTeX and Ghostscript
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             texlive-latex-recommended texlive-latex-extra texlive-pictures \
-            texlive-fonts-recommended texlive-lang-german lmodern
+            texlive-fonts-recommended texlive-lang-german lmodern ghostscript
 
       - name: Generate the test directory (Annex B of the Pflichtenheft)
         run: python3 docs/spezifikation/gen_testverzeichnis.py
@@ -61,9 +59,24 @@ jobs:
           export SOURCE_DATE_EPOCH="$(git log -1 --no-show-signature --format=%ct)" FORCE_SOURCE_DATE=1
           bash docs/testprotokoll/build.sh
 
+      - name: Build the presentation (two passes)
+        working-directory: Praesentation
+        run: |
+          export SOURCE_DATE_EPOCH="$(git log -1 --no-show-signature --format=%ct)" FORCE_SOURCE_DATE=1
+          pdflatex -interaction=nonstopmode -halt-on-error imms-rion-inor.tex
+          pdflatex -interaction=nonstopmode -halt-on-error imms-rion-inor.tex
+
+      - name: Shrink the presentation (the template photos are large)
+        working-directory: Praesentation
+        run: |
+          gs -q -dNOPAUSE -dBATCH -sDEVICE=pdfwrite -dPDFSETTINGS=/ebook \
+            -sOutputFile=imms-rion-inor-small.pdf imms-rion-inor.pdf
+          mv imms-rion-inor-small.pdf imms-rion-inor.pdf
+          ls -l imms-rion-inor.pdf
+
       - name: Show the LaTeX log when a build failed
         if: failure()
-        run: tail -n 40 docs/spezifikation/*.log docs/testprotokoll/*.log || true
+        run: tail -n 40 docs/spezifikation/*.log docs/testprotokoll/*.log Praesentation/*.log || true
 
       - name: Keep the PDFs as a build artifact
         uses: actions/upload-artifact@v4
@@ -73,20 +86,5 @@ jobs:
             docs/spezifikation/Lastenheft.pdf
             docs/spezifikation/Pflichtenheft.pdf
             docs/testprotokoll/Testprotokoll.pdf
+            Praesentation/imms-rion-inor.pdf
           if-no-files-found: error
-
-      - name: Commit the PDFs and generated files to main
-        # Only on main. The workflow ignores PDF changes, and a push made with
-        # GITHUB_TOKEN never starts another workflow, so this cannot loop.
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -u docs
-          if git diff --cached --quiet; then
-            echo "Nothing changed, nothing to commit"
-            exit 0
-          fi
-          git commit -m "Build documentation PDFs"
-          git pull --rebase origin main
-          git push origin HEAD:main
