@@ -263,6 +263,22 @@ Diese Punkte sind keine bestandenen, sondern offene Prüfungen.
   \item Nach dem Beheben der Befunde den Praxistest als Regressionstest mit denselben Skripten wiederholen. Die Ergebnisliste lässt sich dann Zeile für Zeile vergleichen.
 \end{enumerate}
 
+\chapter{Nachtrag: Stand der Befunde}
+\textit{Stand: 2.~Dezember 2026. Die Ergebnisse in den Kapiteln davor beschreiben den Praxistest vom 1.~Dezember 2026 und wurden nicht verändert.}
+
+Die vier Befunde sind inzwischen im Quelltext behoben. Behoben heißt hier: Die Änderung ist im Hauptzweig, und neue automatische Tests prüfen sie. Die Prüfungen auf dem echten Server wurden \emph{nicht} wiederholt.
+
+\begin{longtable}{@{}p{1.1cm}p{7.6cm}p{6.1cm}@{}}
+\toprule \textbf{Befund} & \textbf{Änderung} & \textbf{Prüfung seitdem}\\ \midrule \endhead
+F-03 & INOR führt höchstens eine feste Zahl von Passwortprüfungen gleichzeitig aus (Standard 4). Wer keinen Platz bekommt, erhält nach 10 Sekunden die Antwort 503 mit \texttt{Retry-After}. Dazu ein Speicherlimit im Compose und ein Beispiel für eine Ratenbegrenzung im nginx. & 7 neue automatische Tests (Gruppe T12). Der Test PT-26 und die Speichermessung auf dem echten Server wurden nicht wiederholt, es gibt keinen neuen Messwert. Das nginx-Beispiel ist nicht getestet.\\
+F-02 & Jedes Zwischenverzeichnis enthält eine Datei mit der Prozessnummer des Besitzers. Die nächste Installation entfernt Verzeichnisse, deren Besitzer nicht mehr läuft. \cmd{rion check} meldet nur noch echte Reste. & 9 neue automatische Tests, darunter einer mit einem echten harten Abbruch (SIGKILL) eines Kindprozesses.\\
+F-01 & Strg-C zeigt die kurze Meldung \texttt{rion: interrupted} und gibt den Wert 130 zurück. & 2 neue automatische Tests (Gruppe T11), darunter einer mit einem echten Prozess, der mitten im Download unterbrochen wird.\\
+F-04 & Die Meldungen zu den Größengrenzen nennen die Einstellung und ihren Wert. Die angekündigte Größe wird vor dem Download geprüft. & 2 neue automatische Tests.\\
+\bottomrule
+\end{longtable}
+
+Offen bleiben die Empfehlungen~5 und~6: die nicht geprüften Punkte nachholen und den Praxistest als Regressionstest wiederholen. Das Pflichtenheft nennt diesen Praxistest noch nicht als Nachweis.
+
 \appendix
 \chapter{Ergebnisliste}
 \input{ergebnisse}
