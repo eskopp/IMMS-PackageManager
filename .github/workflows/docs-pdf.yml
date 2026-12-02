@@ -1,0 +1,93 @@
+name: docs-pdf
+
+# Builds the four LaTeX documents. The PDFs are not stored in the repository,
+# they are build results and are kept as a workflow artifact.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/spezifikation/**"
+      - "docs/testprotokoll/**"
+      - "Praesentation/**"
+      - "rion/tests/**"
+      - "inor/tests/**"
+      - "tests/e2e/**"
+      - ".github/workflows/docs-pdf.yml"
+  pull_request:
+    paths:
+      - "docs/spezifikation/**"
+      - "docs/testprotokoll/**"
+      - "Praesentation/**"
+      - "rion/tests/**"
+      - "inor/tests/**"
+      - "tests/e2e/**"
+      - ".github/workflows/docs-pdf.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-pdf-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install LaTeX and Ghostscript
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-latex-recommended texlive-latex-extra texlive-pictures \
+            texlive-fonts-recommended texlive-lang-german lmodern ghostscript
+
+      - name: Generate the test directory (Annex B of the Pflichtenheft)
+        run: python3 docs/spezifikation/gen_testverzeichnis.py
+
+      - name: Build Lastenheft and Pflichtenheft
+        run: |
+          # Fixed dates make the PDFs identical when the sources did not change.
+          export SOURCE_DATE_EPOCH="$(git log -1 --no-show-signature --format=%ct)" FORCE_SOURCE_DATE=1
+          bash docs/spezifikation/build.sh
+
+      - name: Build the test protocol
+        run: |
+          export SOURCE_DATE_EPOCH="$(git log -1 --no-show-signature --format=%ct)" FORCE_SOURCE_DATE=1
+          bash docs/testprotokoll/build.sh
+
+      - name: Build the presentation (two passes)
+        working-directory: Praesentation
+        run: |
+          export SOURCE_DATE_EPOCH="$(git log -1 --no-show-signature --format=%ct)" FORCE_SOURCE_DATE=1
+          pdflatex -interaction=nonstopmode -halt-on-error imms-rion-inor.tex
+          pdflatex -interaction=nonstopmode -halt-on-error imms-rion-inor.tex
+
+      - name: Shrink the presentation (the template photos are large)
+        working-directory: Praesentation
+        run: |
+          gs -q -dNOPAUSE -dBATCH -sDEVICE=pdfwrite -dPDFSETTINGS=/ebook \
+            -sOutputFile=imms-rion-inor-small.pdf imms-rion-inor.pdf
+          mv imms-rion-inor-small.pdf imms-rion-inor.pdf
+          ls -l imms-rion-inor.pdf
+
+      - name: Show the LaTeX log when a build failed
+        if: failure()
+        run: tail -n 40 docs/spezifikation/*.log docs/testprotokoll/*.log Praesentation/*.log || true
+
+      - name: Collect the PDFs in one folder
+        run: |
+          mkdir pdf
+          cp docs/spezifikation/Lastenheft.pdf docs/spezifikation/Pflichtenheft.pdf \
+             docs/testprotokoll/Testprotokoll.pdf Praesentation/imms-rion-inor.pdf pdf/
+          ls -l pdf
+
+      - name: Keep the PDFs as a build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdf
+          path: pdf/*.pdf
+          if-no-files-found: error

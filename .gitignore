@@ -45,3 +45,13 @@ build/
 *.vrb
 *.bcf
 *.run.xml
+
+# Built documents and the files generated for them (the CI builds them, see docs-pdf.yml)
+/Praesentation/imms-rion-inor.pdf
+/docs/spezifikation/Lastenheft.pdf
+/docs/spezifikation/Pflichtenheft.pdf
+/docs/spezifikation/testverzeichnis.tex
+/docs/testprotokoll/Testprotokoll.pdf
+/docs/testprotokoll/abdeckung.tex
+/docs/testprotokoll/ergebnisse.tex
+/docs/testprotokoll/zahlen.tex
