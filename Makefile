@@ -1,0 +1,111 @@
+SHELL := /bin/bash
+
+# Builds the four LaTeX documents of the repository. The GitHub Actions workflows
+# (presentation.yml and docs-pdf.yml) build the same files the same way.
+
+PRESENTATION_DIR := Praesentation
+PRESENTATION_PDF := $(PRESENTATION_DIR)/imms-rion-inor.pdf
+
+SPEC_DIR := docs/spezifikation
+LASTENHEFT_PDF := $(SPEC_DIR)/Lastenheft.pdf
+PFLICHTENHEFT_PDF := $(SPEC_DIR)/Pflichtenheft.pdf
+TESTVERZEICHNIS_TEX := $(SPEC_DIR)/testverzeichnis.tex
+
+PROTOCOL_DIR := docs/testprotokoll
+PROTOCOL_PDF := $(PROTOCOL_DIR)/Testprotokoll.pdf
+
+# Fixed dates make the PDFs identical when the sources did not change.
+SOURCE_DATE_EPOCH := $(shell git log -1 --no-show-signature --format=%ct 2>/dev/null)
+ifneq ($(SOURCE_DATE_EPOCH),)
+export SOURCE_DATE_EPOCH
+export FORCE_SOURCE_DATE := 1
+endif
+
+LATEX := pdflatex -interaction=nonstopmode -halt-on-error -file-line-error
+
+# Input files of a document: everything except the generated PDFs (argument 2 lists them).
+sources = $(shell find $(1) -type f \
+	\( -name '*.tex' -o -name '*.sty' -o -name '*.jpg' -o -name '*.png' -o -name '*.pdf' -o -name '*.tsv' -o -name '*.py' \) \
+	$(2))
+
+PRESENTATION_DEPS := $(call sources,$(PRESENTATION_DIR),! -name imms-rion-inor.pdf)
+SPEC_DEPS := $(call sources,$(SPEC_DIR),! -name Lastenheft.pdf ! -name Pflichtenheft.pdf)
+# The Lastenheft does not contain the generated test directory.
+LASTENHEFT_DEPS := $(filter-out $(TESTVERZEICHNIS_TEX),$(SPEC_DEPS))
+# The test protocol shares the preamble and logos with the specification and measures its
+# coverage against the Lastenheft.
+PROTOCOL_DEPS := $(call sources,$(PROTOCOL_DIR),! -name Testprotokoll.pdf) \
+	$(SPEC_DIR)/Lastenheft.tex $(SPEC_DIR)/vorspann.tex $(wildcard $(SPEC_DIR)/images/*)
+TEST_FILES := $(wildcard rion/tests/*.py inor/tests/*.py tests/e2e/*.py)
+
+.PHONY: all pdf presentation spec specs lastenheft pflichtenheft testprotokoll clean distclean help
+
+all: presentation spec testprotokoll
+pdf: all
+
+presentation: $(PRESENTATION_PDF)
+
+spec: lastenheft pflichtenheft
+specs: spec
+
+lastenheft: $(LASTENHEFT_PDF)
+
+pflichtenheft: $(PFLICHTENHEFT_PDF)
+
+testprotokoll: $(PROTOCOL_PDF)
+
+$(PRESENTATION_PDF): $(PRESENTATION_DEPS)
+	@echo "Building $@"
+	@cd $(PRESENTATION_DIR) && \
+		for pass in 1 2; do $(LATEX) imms-rion-inor.tex >/dev/null || exit $$?; done
+	@# The template photos are large, so shrink the PDF like the workflow does.
+	@if command -v gs >/dev/null; then \
+		gs -q -dNOPAUSE -dBATCH -sDEVICE=pdfwrite -dPDFSETTINGS=/ebook \
+			-sOutputFile=$@.small $@ && mv $@.small $@; \
+	else \
+		echo "warning: ghostscript (gs) not found, the presentation PDF is not shrunk"; \
+	fi
+
+$(TESTVERZEICHNIS_TEX): $(SPEC_DIR)/gen_testverzeichnis.py $(TEST_FILES)
+	@echo "Generating $@"
+	@python3 $(SPEC_DIR)/gen_testverzeichnis.py >/dev/null
+
+$(LASTENHEFT_PDF): $(LASTENHEFT_DEPS)
+	@echo "Building $@"
+	@cd $(SPEC_DIR) && \
+		for pass in 1 2 3; do $(LATEX) Lastenheft.tex >/dev/null || exit $$?; done
+
+$(PFLICHTENHEFT_PDF): $(SPEC_DEPS)
+	@echo "Building $@"
+	@cd $(SPEC_DIR) && \
+		for pass in 1 2 3; do $(LATEX) Pflichtenheft.tex >/dev/null || exit $$?; done
+
+# build.sh generates ergebnisse.tex, abdeckung.tex and zahlen.tex and runs LaTeX three times.
+$(PROTOCOL_PDF): $(PROTOCOL_DEPS)
+	@echo "Building $@"
+	@bash $(PROTOCOL_DIR)/build.sh
+
+AUX := aux log out toc nav snm vrb fls fdb_latexmk synctex.gz
+
+# Removes LaTeX helper files only. The PDFs are committed, so they stay.
+clean:
+	@for dir in $(PRESENTATION_DIR) $(SPEC_DIR) $(PROTOCOL_DIR); do \
+		for ext in $(AUX); do rm -f $$dir/*.$$ext; done; \
+	done
+
+# Also removes the built PDFs. They are tracked by git, so this shows up as a change.
+distclean: clean
+	@rm -f $(PRESENTATION_PDF) $(LASTENHEFT_PDF) $(PFLICHTENHEFT_PDF) $(PROTOCOL_PDF)
+
+help:
+	@printf '%s\n' \
+		'Targets:' \
+		'  make all            Build all four PDFs' \
+		'  make presentation   Build the presentation PDF' \
+		'  make spec|specs     Build Lastenheft.pdf and Pflichtenheft.pdf' \
+		'  make lastenheft     Build Lastenheft.pdf' \
+		'  make pflichtenheft  Build Pflichtenheft.pdf' \
+		'  make testprotokoll  Build Testprotokoll.pdf' \
+		'  make clean          Remove LaTeX helper files (the PDFs stay)' \
+		'  make distclean      Remove helper files and the built PDFs' \
+		'  make help           Show this help'
