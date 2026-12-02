@@ -16,4 +16,7 @@ Bauen: `python3 gen_testverzeichnis.py && ./build.sh` (benötigt `pdflatex` mit 
 Nach jeder Änderung an den Tests zuerst `gen_testverzeichnis.py` laufen lassen, damit Anhang B
 und die Testzahlen stimmen.
 
+Die PDFs und die erzeugten `.tex`-Dateien baut GitHub Actions (Workflow `docs-pdf`) bei jeder Änderung an den Quellen
+und committet sie auf `main`. Das lokale Bauen ist nur zum Ausprobieren nötig.
+
 Beide Dokumente wurden mit KI-Unterstützung erstellt (Claude, Anthropic), auf Anweisung von Erik Skopp.
