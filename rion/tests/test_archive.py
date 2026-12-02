@@ -122,6 +122,22 @@ class ArchiveTests(unittest.TestCase):
             with self.assertRaises(ArchiveError):
                 validate_and_extract(archive, self.root / "o")
 
+    def test_limit_messages_name_the_setting_and_the_current_value(self) -> None:
+        with mock.patch.object(archive_module, "MAX_MEMBER_SIZE", 3):
+            self.check_rejected([("payload/big", tarfile.REGTYPE, b"12345", "")], message="limits.max_file_mb")
+            self.check_rejected([("payload/big", tarfile.REGTYPE, b"12345", "")], message="currently 3 bytes")
+        with mock.patch.object(archive_module, "MAX_TOTAL_SIZE", 6):
+            self.check_rejected([("payload/a", tarfile.REGTYPE, b"1234", ""),
+                                 ("payload/b", tarfile.REGTYPE, b"1234", "")], message="limits.max_unpacked_mb")
+        with mock.patch.object(archive_module, "MAX_MEMBERS", 2):
+            self.check_rejected([("payload/a", tarfile.REGTYPE, b"1", ""),
+                                 ("payload/b", tarfile.REGTYPE, b"1", "")], message="limits.max_members")
+        with mock.patch.object(archive_module, "MAX_ARCHIVE_SIZE", 10):
+            archive = build(self.root / "x.tar.gz", [])
+            with self.assertRaises(ArchiveError) as context:
+                validate_and_extract(archive, self.root / "o")
+            self.assertIn("limits.max_archive_mb", str(context.exception))
+
     def test_extraction_never_overwrites(self) -> None:
         archive = build(self.root / "ok.tar.gz", [("payload/a", tarfile.REGTYPE, b"1", "")])
         target = self.root / "out"

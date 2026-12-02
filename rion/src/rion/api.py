@@ -112,15 +112,19 @@ class ApiClient:
         with self._request("GET", path, headers={"Accept": "application/gzip"}) as response:
             announced = response.headers.get("Content-Length")
             limit = min(max_bytes, expected_size if expected_size is not None else max_bytes)
+            too_large = (ApiError(0, "download_too_large",
+                                  "Download is larger than the size the server announced for this package")
+                         if expected_size is not None and expected_size <= max_bytes else
+                         ApiError(0, "download_too_large",
+                                  "Download is larger than the allowed archive size (setting limits.max_archive_mb)"))
             if announced and announced.isdigit() and int(announced) > limit:
-                raise ApiError(0, "download_too_large", "Download exceeds the expected size")
+                raise too_large
             try:
                 with destination.open("wb") as handle:
                     while chunk := response.read(CHUNK):
                         received += len(chunk)
                         if received > limit:
-                            raise ApiError(0, "download_too_large",
-                                           "Download exceeds the expected size")
+                            raise too_large
                         digest.update(chunk)
                         handle.write(chunk)
             except (OSError, HTTPException) as exc:

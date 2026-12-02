@@ -17,6 +17,11 @@ MAX_MANIFEST_SIZE = 1024 * 1024
 ROOT_FILES = frozenset({"manifest.json", "LICENSE", "README.md"})
 PAYLOAD_DIR = "payload"
 CHUNK = 1024 * 1024
+MIB = 1024 * 1024
+
+
+def format_size(size: int) -> str:
+    return f"{size / MIB:g} MiB" if size >= MIB else f"{size} bytes"
 
 
 @dataclass(frozen=True)
@@ -58,7 +63,8 @@ def _scan(tar: tarfile.TarFile,
     total = 0
     for count, member in enumerate(tar, start=1):
         if count > limits.max_members:
-            raise ArchiveError("Archive contains too many members")
+            raise ArchiveError(f"Archive contains too many members (setting limits.max_members, "
+                               f"currently {limits.max_members})")
         parts = member_parts(member.name)
         if not parts:
             continue
@@ -69,10 +75,12 @@ def _scan(tar: tarfile.TarFile,
         seen.add(parts)
         if member.isreg():
             if member.size > limits.max_member_size:
-                raise ArchiveError(f"Archive member exceeds size limit: {member.name!r}")
+                raise ArchiveError(f"Archive member exceeds size limit: {member.name!r} (setting "
+                                   f"limits.max_file_mb, currently {format_size(limits.max_member_size)})")
             total += member.size
             if total > limits.max_total_size:
-                raise ArchiveError("Archive contents exceed the total size limit")
+                raise ArchiveError("Archive contents exceed the total size limit (setting "
+                                   f"limits.max_unpacked_mb, currently {format_size(limits.max_total_size)})")
         root = parts[0]
         if root in ROOT_FILES:
             if len(parts) != 1 or not member.isreg():
@@ -113,7 +121,8 @@ def validate_and_extract(archive: Path, destination: Path | None,
     """
     limits = limits or Limits.defaults()
     if archive.stat().st_size > limits.max_archive_size:
-        raise ArchiveError("Archive exceeds size limit")
+        raise ArchiveError("Archive exceeds size limit (setting limits.max_archive_mb, "
+                           f"currently {format_size(limits.max_archive_size)})")
     try:
         with tarfile.open(archive, "r:gz") as tar:
             manifest, accepted = _scan(tar, limits)

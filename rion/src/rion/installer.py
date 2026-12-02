@@ -9,7 +9,7 @@ from packaging.specifiers import SpecifierSet
 from packaging.version import Version
 
 from .api import ApiClient
-from .archive import Limits, read_manifest, validate_and_extract
+from .archive import Limits, format_size, read_manifest, validate_and_extract
 from .database import LocalDatabase, utc_now
 from .errors import ApiError, ArchiveError, InstallError, ResolutionError
 from .lockfile import read_lock, write_lock
@@ -108,6 +108,10 @@ class PackageManager:
         label = f"{item.name} {item.version}"
         archive = staging / f"{item.name}-{item.version}.tar.gz"
         path = f"/packages/{self.client.quote(item.name)}/{self.client.quote(item.version)}/download"
+        if item.size and item.size > self.limits.max_archive_size:
+            raise InstallError(
+                f"{label} is {format_size(item.size)} large, more than the setting limits.max_archive_mb "
+                f"allows ({format_size(self.limits.max_archive_size)}). Raise the setting if you trust this package")
         logger.info("downloading %s", label)
         digest = self.client.download(path, archive, self.limits.max_archive_size, item.size or None)
         if item.sha256 and digest != item.sha256:
