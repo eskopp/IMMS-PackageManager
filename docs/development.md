@@ -23,8 +23,8 @@ module for their tests:
 
 | Suite | Covers |
 |---|---|
-| `rion/tests` | Archive safety (traversal, links, size limits, duplicates, modes), resolver policy (cycles, conflicts, ranges, pre-releases, parallel versions, determinism), lockfiles, install/remove/check/update/upgrade with rollback, the settings file (lookup order, strict validation, comment-preserving edits, template, credentials file, migration, agreement with `docs/configuration.md`), the `rion config` commands, the transport policy, the HTTP client against a local server (redirects, streaming, truncation, upload) |
-| `inor/tests` | Hashing, login, token expiry and revocation, immediate lock-out, roles, package permissions, publish/download/withdraw, immutability, malicious archives, size limit, audit, migrations, the admin CLI, HTTPS policy |
+| `rion/tests` | Archive safety (traversal, links, size limits, duplicates, modes), resolver policy (cycles, conflicts, ranges, pre-releases, parallel versions, determinism), lockfiles, install/remove/check/update/upgrade with rollback, the settings file (lookup order, strict validation, comment-preserving edits, template, credentials file, migration, agreement with `docs/configuration.md`), the `rion config` commands, the transport policy, the HTTP client against a local server (redirects, streaming, truncation, upload), Ctrl-C handling, cleanup after a killed install, the messages of the size limits |
+| `inor/tests` | Hashing, login, token expiry and revocation, immediate lock-out, roles, package permissions, publish/download/withdraw, immutability, malicious archives, size limit, audit, migrations, the admin CLI, HTTPS policy, the limit on concurrent password checks (503) |
 | `tests/e2e` | A real INOR process driven through the real `inor` and `rion` commands: administrator, maintainer and user, permissions, publishing the demo packages, installing with parallel library versions, lockfile reinstall, conflicts, removal, disabling a user and proving the old token is dead |
 
 Type checking, with every function annotated:
@@ -57,6 +57,7 @@ GitHub Actions workflows live in `.github/workflows/`:
 | `rion.yml` | on changes to `rion/` or `examples/` | Tests on Python 3.10 then 3.13, builds wheel and sdist, checks them |
 | `inor.yml` | on changes to `inor/` | Tests on Python 3.10 then 3.13, builds wheel and sdist, builds the image for amd64 and arm64 without pushing |
 | `e2e.yml` | on changes to either package | The end-to-end test |
+| `docs-pdf.yml` | on changes to `docs/`, `Praesentation/`, `site/`, `examples/` or the tests | Builds the five PDFs and the project page and keeps the PDFs as an artifact. On `main` it also deploys the page to GitHub Pages |
 
 Steps run one after another inside a single job per workflow so the log reads top to bottom.
 
@@ -70,9 +71,32 @@ approval of the GitHub environment `release`:
   trust this repository first).
 - INOR: pushes `ghcr.io/<owner>/inor:latest` for both architectures.
 
-Configure required reviewers on the `release` environment before using it. The test and build
-parts of these workflows have run successfully on GitHub, including the amd64 and arm64 image
-build. The `publish` jobs have never been run.
+The `release` environment has a required reviewer, the repository owner, so a publish waits for
+that approval. The test and build parts of these workflows have run successfully on GitHub,
+including the amd64 and arm64 image build. The INOR `publish` job has been run once by hand
+(2 December 2026) and pushed `ghcr.io/eskopp/inor:latest`, see [docker.md](docker.md). The RION
+`publish` job has never been run.
+
+## Documents and project page
+
+The Lastenheft, the Pflichtenheft, the test report, the comparison with 2022 and the
+presentation are LaTeX documents. The PDFs are build results and are **not** stored in the
+repository:
+
+```bash
+make all        # all five PDFs (needs LaTeX with KOMA-Script and lmodern, and Ghostscript)
+make site       # the project page into site/public (needs Hugo, Go and poppler)
+make serve      # show the project page at http://localhost:1313
+make clean      # remove every build result
+make help
+```
+
+`docs/spezifikation/gen_testverzeichnis.py` generates the test directory, the table of test
+groups, the test numbers and the date ("Stand", the date of the last commit) from the repository.
+A new test file has to be listed in `GROUPS` there, otherwise the script stops. The `docs-pdf`
+workflow does the same on GitHub and deploys the project page on `main`. The page is
+https://rion.erikskopp.de, built with Hugo and Hextra from `site/`; `site/prepare.py` copies
+`docs/*.md`, renders the slides of the presentation as images and copies the PDFs.
 
 ## Repository layout
 
@@ -81,7 +105,10 @@ rion/            client package (src/, tests/, pyproject.toml)
 inor/            server package (src/, tests/, Dockerfile, pyproject.toml)
 examples/        synthetic demo packages and their build script
 tests/e2e/       end-to-end test
-docs/            documentation
+docs/            documentation (Markdown) and the LaTeX documents (spezifikation/, testprotokoll/, vergleich/)
+Praesentation/   the presentation (LaTeX, Beamer)
+site/            the project page (Hugo, Hextra)
+Makefile         builds the documents and the project page
 client/ server/  historical 2022 project, frozen, do not use
 compose.yaml     INOR deployment
 ```

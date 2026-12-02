@@ -12,8 +12,9 @@ PFLICHTENHEFT_PDF := $(SPEC_DIR)/Pflichtenheft.pdf
 TESTVERZEICHNIS_TEX := $(SPEC_DIR)/testverzeichnis.tex
 TESTZAHLEN_TEX := $(SPEC_DIR)/testzahlen.tex
 TESTGRUPPEN_TEX := $(SPEC_DIR)/testgruppen.tex
-# gen_testverzeichnis.py writes these three files in one run
-TEST_GENERATED := $(TESTVERZEICHNIS_TEX) $(TESTZAHLEN_TEX) $(TESTGRUPPEN_TEX)
+STAND_TEX := $(SPEC_DIR)/stand.tex
+# gen_testverzeichnis.py writes these files in one run, and only changes a file when its content changes
+TEST_GENERATED := $(TESTVERZEICHNIS_TEX) $(TESTZAHLEN_TEX) $(TESTGRUPPEN_TEX) $(STAND_TEX)
 
 PROTOCOL_DIR := docs/testprotokoll
 PROTOCOL_PDF := $(PROTOCOL_DIR)/Testprotokoll.pdf
@@ -38,15 +39,15 @@ sources = $(shell find $(1) -type f \
 PRESENTATION_DEPS := $(call sources,$(PRESENTATION_DIR),! -name imms-rion-inor.pdf) $(TESTZAHLEN_TEX)
 SPEC_DEPS := $(call sources,$(SPEC_DIR),! -name Lastenheft.pdf ! -name Pflichtenheft.pdf)
 # The Lastenheft does not contain the generated test directory.
-LASTENHEFT_DEPS := $(filter-out $(TEST_GENERATED),$(SPEC_DEPS))
+LASTENHEFT_DEPS := $(filter-out $(TEST_GENERATED),$(SPEC_DEPS)) $(STAND_TEX)
 # The test protocol shares the preamble and logos with the specification and measures its
 # coverage against the Lastenheft.
 PROTOCOL_DEPS := $(call sources,$(PROTOCOL_DIR),! -name Testprotokoll.pdf) \
-	$(SPEC_DIR)/Lastenheft.tex $(SPEC_DIR)/vorspann.tex $(wildcard $(SPEC_DIR)/images/*)
-COMPARISON_DEPS := $(call sources,$(COMPARISON_DIR),! -name Vergleich.pdf) $(SPEC_DIR)/vorspann.tex $(wildcard $(SPEC_DIR)/images/*)
+	$(SPEC_DIR)/Lastenheft.tex $(SPEC_DIR)/vorspann.tex $(wildcard $(SPEC_DIR)/images/*) $(STAND_TEX)
+COMPARISON_DEPS := $(call sources,$(COMPARISON_DIR),! -name Vergleich.pdf) $(SPEC_DIR)/vorspann.tex $(wildcard $(SPEC_DIR)/images/*) $(STAND_TEX)
 TEST_FILES := $(wildcard rion/tests/*.py inor/tests/*.py tests/e2e/*.py)
 
-.PHONY: all pdf presentation spec specs lastenheft pflichtenheft testprotokoll vergleich site serve clean help
+.PHONY: FORCE all pdf presentation spec specs lastenheft pflichtenheft testprotokoll vergleich site serve clean help
 
 all: presentation spec testprotokoll vergleich
 pdf: all
@@ -85,12 +86,14 @@ $(PRESENTATION_PDF): $(PRESENTATION_DEPS)
 		echo "warning: ghostscript (gs) not found, the presentation PDF is not shrunk"; \
 	fi
 
-$(TESTVERZEICHNIS_TEX): $(SPEC_DIR)/gen_testverzeichnis.py $(TEST_FILES)
-	@echo "Generating $@"
+# Always run the generator. It only changes a file when the content changes, so documents are only rebuilt then.
+$(TESTVERZEICHNIS_TEX): FORCE
 	@python3 $(SPEC_DIR)/gen_testverzeichnis.py >/dev/null
 
-$(TESTZAHLEN_TEX) $(TESTGRUPPEN_TEX): $(TESTVERZEICHNIS_TEX)
+$(TESTZAHLEN_TEX) $(TESTGRUPPEN_TEX) $(STAND_TEX): $(TESTVERZEICHNIS_TEX)
 	@test -f $@
+
+FORCE:
 
 $(LASTENHEFT_PDF): $(LASTENHEFT_DEPS)
 	@echo "Building $@"

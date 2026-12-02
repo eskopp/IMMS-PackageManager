@@ -53,6 +53,7 @@ build/
 /docs/spezifikation/testverzeichnis.tex
 /docs/spezifikation/testgruppen.tex
 /docs/spezifikation/testzahlen.tex
+/docs/spezifikation/stand.tex
 /docs/testprotokoll/Testprotokoll.pdf
 /docs/testprotokoll/abdeckung.tex
 /docs/testprotokoll/ergebnisse.tex

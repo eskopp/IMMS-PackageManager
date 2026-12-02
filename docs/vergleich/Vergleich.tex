@@ -101,7 +101,7 @@ Kein Befehl dafür. Die Beispielpakete entstanden mit einem Shell-Skript (\textt
 \addlinespace
 \textbf{Betrieb} &
 Vorgesehen war \texttt{pip install}. Das \texttt{README} sagt, die veröffentlichte Version diene nur dazu, den Namen zu schützen. Ein Server ließ sich nicht betreiben. &
-Docker und Compose, eine Anleitung für einen HTTPS-Proxy sowie Sicherung und Wiederherstellung (im Praxistest ausprobiert). Nichts wird automatisch bei PyPI veröffentlicht.\\
+Docker und Compose, ein fertiges Image bei \texttt{ghcr.io}, eine Anleitung für einen HTTPS-Proxy sowie Sicherung und Wiederherstellung (im Praxistest ausprobiert). Nichts wird automatisch veröffentlicht, das Image wurde einmal von Hand hochgeladen. RION liegt nicht bei PyPI.\\
 \addlinespace
 \textbf{Tests und Automatik} &
 Keine Tests. Die Automatik (GitHub Actions) bestand aus einer Code-Analyse (CodeQL) und einem Workflow zum Hochladen bei PyPI. &
@@ -174,7 +174,7 @@ Der heutige Stand ist eine Neuimplementierung derselben Idee, keine Reparatur. E
 \section*{Quellen}
 \begin{itemize}
   \item Stand 2022: Tag \texttt{uni-2022} im Repository, Ordner \texttt{client/} und \texttt{server/}.
-  \item Heutiger Stand: Zweig \texttt{main} am 2.~Dezember 2026 (nach dem Zusammenführen der Änderungen \#19 bis \#25).
+  \item Heutiger Stand: Zweig \texttt{main} am 2.~Dezember 2026 (nach dem Zusammenführen der Änderungen \#19 bis \#29).
   \item Befunde B1 bis B3: Ausführung in einem leeren Ordner mit eigenem Home-Verzeichnis. Befunde B4 bis B7: Code gelesen.
   \item Zahlen: Zeilenzählung (\texttt{wc -l}) und \texttt{pytest} auf dem genannten Stand.
 \end{itemize}
