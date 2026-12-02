@@ -199,6 +199,9 @@ class PackageManager:
                 continue
             try:
                 age = now - path.stat().st_mtime
+            except OSError:
+                continue
+            try:
                 owner = int((path / OWNER_FILE).read_text(encoding="utf-8").strip())
             except (OSError, ValueError):
                 if age > GRACE_SECONDS:

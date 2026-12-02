@@ -314,6 +314,20 @@ class StaleStagingTests(ManagerCase):
         self.manager.remove_stale_staging()
         self.assertTrue(target.exists())
 
+    def test_directory_that_vanishes_during_the_scan_is_skipped(self) -> None:
+        from unittest import mock
+        self.staging(".staging-dead", str(self.dead_pid()))
+        real_stat = Path.stat
+
+        def stat(path, *args, **kwargs):
+            if path.name.startswith(".staging-") and kwargs.get("follow_symlinks", True):
+                raise FileNotFoundError(path)
+            return real_stat(path, *args, **kwargs)
+
+        with mock.patch.object(Path, "stat", stat), \
+                mock.patch.object(Path, "is_dir", lambda path: path.name.startswith(".staging-") or real_stat(path).st_mode):
+            self.assertEqual(self.manager.stale_staging(), [])
+
     def test_removal_is_logged_as_a_warning(self) -> None:
         self.staging(".staging-dead", str(self.dead_pid()))
         with self.assertLogs("rion", level="WARNING") as logs:
