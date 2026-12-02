@@ -29,7 +29,7 @@ exits 1 when it finds problems. Pressing Ctrl-C stops the command with the short
 | `upgrade` | Install newer versions of packages you requested, next to the old ones |
 | `list` | List installed packages. `*` marks packages you requested, others are dependencies |
 | `freeze` | Print installed packages as `name==version` |
-| `check` | Verify directories, manifests and dependency links of everything installed |
+| `check` | Verify directories, manifests and dependency links of everything installed, and report leftovers of an interrupted installation. It only reads, the next `install` removes the leftovers |
 | `publish ARCHIVE` | Upload an archive. The package is created on first publish |
 
 Requirements look like `demo-pdk`, `demo-pdk==1.0.0` or `"demo-pdk>=1,<2"`.

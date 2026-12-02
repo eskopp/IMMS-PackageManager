@@ -84,6 +84,10 @@ RION keeps its files in two places. When `RION_HOME` is set, everything lives in
 6. Check that the archive's manifest matches the expected name, version and dependencies.
 7. Move all staged directories into place, then record them in one database transaction.
 8. On any failure, remove what was moved and the staging directory. Nothing is left behind.
+   A hard kill (SIGKILL, power loss) cannot be cleaned up by the process itself. Each staging
+   directory therefore holds a file with the process id of its owner. If that process is gone, the
+   directory is reported by `rion check` and removed by the next `rion install`. Directories of
+   installations that are still running are left alone.
 
 RION never executes anything from a package.
 

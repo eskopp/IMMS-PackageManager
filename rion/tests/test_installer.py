@@ -163,7 +163,12 @@ class RemoveCheckTests(ManagerCase):
 
     def test_check_detects_missing_directory_and_stale_staging(self) -> None:
         shutil.rmtree(self.root / "packages/demo-pdk-1.0.0")
-        (self.root / "packages/.staging-deadbeef").mkdir()
+        import os
+        import time
+        leftover = self.root / "packages/.staging-deadbeef"
+        leftover.mkdir()
+        old = time.time() - 3600
+        os.utime(leftover, (old, old))
         problems = "\n".join(self.manager.check())
         self.assertIn("installation directory", problems)
         self.assertIn("leftover staging directory", problems)
@@ -228,3 +233,134 @@ class UpdateUpgradeTests(ManagerCase):
         requested = {(r["name"], r["version"]) for r in self.database.installed() if r["requested"]}
         self.assertEqual(requested, {("demo-pdk", "1.0.0"), ("demo-pdk", "2.0.0")})
         self.assertEqual(self.database.links("demo-pdk", "2.0.0"), {"demo-stdcells": "2.0.0"})
+
+
+CHILD = """
+import sys, time
+from pathlib import Path
+from helpers import FakeClient
+from rion.database import LocalDatabase
+from rion.installer import PackageManager
+
+class Hanging(FakeClient):
+    def download(self, path, destination, max_bytes, expected_size=None):
+        destination.write_bytes(b"partial download")
+        print("DOWNLOADING", flush=True)
+        time.sleep(600)
+
+home = Path(sys.argv[1])
+PackageManager(Hanging(), LocalDatabase(home / "rion.db"), home / "packages").install(["demo-stdcells==1.0.0"])
+"""
+
+
+class StaleStagingTests(ManagerCase):
+    def staging(self, name: str, owner: str | None, age_seconds: float = 0) -> Path:
+        import os
+        import time
+        path = self.root / "packages" / name
+        path.mkdir(parents=True)
+        (path / "partial.tar.gz").write_bytes(b"x" * 100)
+        if owner is not None:
+            (path / ".owner").write_text(owner + "\n")
+        if age_seconds:
+            old = time.time() - age_seconds
+            os.utime(path, (old, old))
+        return path
+
+    @staticmethod
+    def dead_pid() -> int:
+        import subprocess
+        import sys
+        process = subprocess.Popen([sys.executable, "-c", "pass"])
+        process.wait()
+        return process.pid
+
+    def test_dead_owner_is_reported_by_check_and_removed_by_the_next_install(self) -> None:
+        stale = self.staging(".staging-dead", str(self.dead_pid()))
+        problems = self.manager.check()
+        self.assertTrue(any(".staging-dead" in line and "next 'rion install'" in line for line in problems), problems)
+        self.manager.install(["demo-stdcells==1.0.0"])
+        self.assertFalse(stale.exists())
+        self.assertEqual(self.manager.check(), [])
+        self.assertEqual(self.dirs(), ["demo-stdcells-1.0.0"])
+
+    def test_check_is_read_only(self) -> None:
+        stale = self.staging(".staging-dead", str(self.dead_pid()))
+        self.manager.check()
+        self.assertTrue(stale.exists())
+
+    def test_running_installation_of_another_process_is_left_alone(self) -> None:
+        import os
+        live = self.staging(".staging-live", str(os.getpid()))
+        self.assertEqual(self.manager.check(), [])
+        self.manager.install(["demo-stdcells==1.0.0"])
+        self.assertTrue(live.exists())
+
+    def test_directory_without_owner_file_is_stale_only_after_the_grace_period(self) -> None:
+        fresh = self.staging(".staging-fresh", None)
+        old = self.staging(".staging-old", None, age_seconds=3600)
+        self.assertEqual(self.manager.stale_staging(), [old])
+        self.manager.remove_stale_staging()
+        self.assertTrue(fresh.exists())
+        self.assertFalse(old.exists())
+
+    def test_unreadable_owner_file_counts_as_missing(self) -> None:
+        broken = self.staging(".staging-broken", "not a number", age_seconds=3600)
+        self.assertEqual(self.manager.stale_staging(), [broken])
+
+    def test_very_old_directory_is_stale_even_if_the_process_id_is_alive(self) -> None:
+        import os
+        ancient = self.staging(".staging-ancient", str(os.getpid()), age_seconds=3 * 24 * 3600)
+        self.assertEqual(self.manager.stale_staging(), [ancient])
+
+    def test_symlinks_and_files_named_like_staging_are_ignored(self) -> None:
+        packages = self.root / "packages"
+        packages.mkdir(parents=True)
+        (packages / ".staging-file").write_text("not a directory")
+        target = self.root / "elsewhere"
+        target.mkdir()
+        (packages / ".staging-link").symlink_to(target)
+        self.assertEqual(self.manager.stale_staging(), [])
+        self.manager.remove_stale_staging()
+        self.assertTrue(target.exists())
+
+    def test_directory_that_vanishes_during_the_scan_is_skipped(self) -> None:
+        from unittest import mock
+        self.staging(".staging-dead", str(self.dead_pid()))
+        real_stat = Path.stat
+
+        def stat(path, *args, **kwargs):
+            if path.name.startswith(".staging-") and kwargs.get("follow_symlinks", True):
+                raise FileNotFoundError(path)
+            return real_stat(path, *args, **kwargs)
+
+        with mock.patch.object(Path, "stat", stat), \
+                mock.patch.object(Path, "is_dir", lambda path: path.name.startswith(".staging-") or real_stat(path).st_mode):
+            self.assertEqual(self.manager.stale_staging(), [])
+
+    def test_removal_is_logged_as_a_warning(self) -> None:
+        self.staging(".staging-dead", str(self.dead_pid()))
+        with self.assertLogs("rion", level="WARNING") as logs:
+            self.manager.remove_stale_staging()
+        self.assertIn("removed leftover staging directory", logs.output[0])
+
+    def test_real_hard_kill_during_a_download(self) -> None:
+        import os
+        import signal
+        import subprocess
+        import sys
+        env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(Path(__file__).parent)] + sys.path))
+        child = subprocess.Popen([sys.executable, "-c", CHILD, str(self.root)], env=env,
+                                 stdout=subprocess.PIPE, text=True)
+        self.addCleanup(child.kill)
+        self.assertEqual(child.stdout.readline().strip(), "DOWNLOADING")
+        child.send_signal(signal.SIGKILL)
+        child.wait(timeout=10)
+        leftovers = list((self.root / "packages").glob(".staging-*"))
+        self.assertEqual(len(leftovers), 1, "a hard kill must leave the directory behind")
+        self.assertEqual(self.database.installed(), [])
+        self.assertTrue(any("leftover staging directory" in line for line in self.manager.check()))
+        self.manager.install(["demo-stdcells==1.0.0"])
+        self.assertEqual(list((self.root / "packages").glob(".staging-*")), [])
+        self.assertEqual(self.manager.check(), [])
+        self.assertEqual(self.dirs(), ["demo-stdcells-1.0.0"])
