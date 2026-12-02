@@ -14,6 +14,26 @@ seconds.
 
 Create the first administrator as shown in the [quickstart](quickstart.md).
 
+## Use the published image
+
+A ready-made image for `linux/amd64` and `linux/arm64` is published to the GitHub Container
+Registry, so you do not have to build it yourself:
+
+```bash
+docker run -d --name inor -p 127.0.0.1:8000:8000 -v inor-data:/var/lib/inor \
+  ghcr.io/eskopp/inor:latest
+printf '%s\n' 'choose-a-long-password' | docker exec -i inor inor user create --username admin --password-stdin
+```
+
+The volume keeps the database and the archives when the container is replaced. In
+`compose.yaml` you can use the image instead of building it: replace the `build:` block of
+the `inor` service with `image: ghcr.io/eskopp/inor:latest`.
+
+The image is published by hand (the `publish` input of the `inor` workflow, behind the
+`release` environment). There are no version tags yet, only `latest`, which is the state of
+the last manual publish and not necessarily the newest `main`. For a reproducible setup build
+the image from a commit with `docker compose build`.
+
 ## Configuration
 
 Configuration comes from environment variables. Nothing secret is built into the image.
