@@ -38,7 +38,7 @@ PROTOCOL_DEPS := $(call sources,$(PROTOCOL_DIR),! -name Testprotokoll.pdf) \
 	$(SPEC_DIR)/Lastenheft.tex $(SPEC_DIR)/vorspann.tex $(wildcard $(SPEC_DIR)/images/*)
 TEST_FILES := $(wildcard rion/tests/*.py inor/tests/*.py tests/e2e/*.py)
 
-.PHONY: all pdf presentation spec specs lastenheft pflichtenheft testprotokoll clean distclean help
+.PHONY: all pdf presentation spec specs lastenheft pflichtenheft testprotokoll clean help
 
 all: presentation spec testprotokoll
 pdf: all
@@ -75,7 +75,7 @@ $(LASTENHEFT_PDF): $(LASTENHEFT_DEPS)
 	@cd $(SPEC_DIR) && \
 		for pass in 1 2 3; do $(LATEX) Lastenheft.tex >/dev/null || exit $$?; done
 
-$(PFLICHTENHEFT_PDF): $(SPEC_DEPS)
+$(PFLICHTENHEFT_PDF): $(SPEC_DEPS) $(TESTVERZEICHNIS_TEX)
 	@echo "Building $@"
 	@cd $(SPEC_DIR) && \
 		for pass in 1 2 3; do $(LATEX) Pflichtenheft.tex >/dev/null || exit $$?; done
@@ -86,16 +86,14 @@ $(PROTOCOL_PDF): $(PROTOCOL_DEPS)
 	@bash $(PROTOCOL_DIR)/build.sh
 
 AUX := aux log out toc nav snm vrb fls fdb_latexmk synctex.gz
+GENERATED := $(TESTVERZEICHNIS_TEX) $(addprefix $(PROTOCOL_DIR)/,abdeckung.tex ergebnisse.tex zahlen.tex)
 
-# Removes LaTeX helper files only. The PDFs are committed, so they stay.
+# The PDFs and the generated .tex files are build results, they are not stored in the repository.
 clean:
 	@for dir in $(PRESENTATION_DIR) $(SPEC_DIR) $(PROTOCOL_DIR); do \
 		for ext in $(AUX); do rm -f $$dir/*.$$ext; done; \
 	done
-
-# Also removes the built PDFs. They are tracked by git, so this shows up as a change.
-distclean: clean
-	@rm -f $(PRESENTATION_PDF) $(LASTENHEFT_PDF) $(PFLICHTENHEFT_PDF) $(PROTOCOL_PDF)
+	@rm -f $(PRESENTATION_PDF) $(LASTENHEFT_PDF) $(PFLICHTENHEFT_PDF) $(PROTOCOL_PDF) $(GENERATED)
 
 help:
 	@printf '%s\n' \
@@ -106,6 +104,5 @@ help:
 		'  make lastenheft     Build Lastenheft.pdf' \
 		'  make pflichtenheft  Build Pflichtenheft.pdf' \
 		'  make testprotokoll  Build Testprotokoll.pdf' \
-		'  make clean          Remove LaTeX helper files (the PDFs stay)' \
-		'  make distclean      Remove helper files and the built PDFs' \
+		'  make clean          Remove the PDFs, generated files and LaTeX helper files' \
 		'  make help           Show this help'
