@@ -68,3 +68,4 @@ build/
 /site/static/pdf/
 /site/content/*/docs/*.md
 !/site/content/*/docs/_index.md
+/site/content/de/forward/
