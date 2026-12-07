@@ -4,7 +4,7 @@ cascade:
   type: docs
 ---
 
-The documentation of RION and INOR is available in German and in English, use the language switch above. It lives in the repository in the folder `docs/`.
+The technical documentation of RION and INOR is kept in English only. It lives in the repository in the folder `docs/`. The requirements specification, the functional specification, the test report, the comparison and the presentation are in German, see [Documents](/en/documents/).
 
 {{< cards >}}
   {{< card link="quickstart" title="Quickstart" subtitle="Installation and first steps" >}}

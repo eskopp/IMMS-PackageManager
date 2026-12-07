@@ -16,28 +16,21 @@ SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
 REPO_URL = "https://github.com/eskopp/IMMS-PackageManager"
 
-# Documentation pages in sidebar order: (English source, German source, URL name, German title).
-# The English sources are the documents in docs/ and examples/, the German ones are in docs/de/.
+# Documentation pages in sidebar order: (source file, URL name). The technical documentation is kept in English
+# only, the German site links to it and the old German addresses redirect to the English pages.
 DOCS = [
-    ("docs/quickstart.md", "docs/de/quickstart.md", "quickstart", "Schnellstart"),
-    ("docs/architecture.md", "docs/de/architecture.md", "architecture", "Aufbau"),
-    ("docs/package-format.md", "docs/de/package-format.md", "package-format", "Paketformat"),
-    ("docs/dependency-resolution.md", "docs/de/dependency-resolution.md", "dependency-resolution",
-     "Auflösung von Abhängigkeiten"),
-    ("docs/cli.md", "docs/de/cli.md", "cli", "Befehle"),
-    ("docs/configuration.md", "docs/de/configuration.md", "configuration", "Konfiguration"),
-    ("docs/api.md", "docs/de/api.md", "api", "REST-Schnittstelle"),
-    ("docs/security.md", "docs/de/security.md", "security", "Sicherheit"),
-    ("docs/docker.md", "docs/de/docker.md", "docker", "Docker"),
-    ("docs/development.md", "docs/de/development.md", "development", "Entwicklung"),
-    ("examples/README.md", "docs/de/examples.md", "examples", "Beispielpakete"),
+    ("docs/quickstart.md", "quickstart"),
+    ("docs/architecture.md", "architecture"),
+    ("docs/package-format.md", "package-format"),
+    ("docs/dependency-resolution.md", "dependency-resolution"),
+    ("docs/cli.md", "cli"),
+    ("docs/configuration.md", "configuration"),
+    ("docs/api.md", "api"),
+    ("docs/security.md", "security"),
+    ("docs/docker.md", "docker"),
+    ("docs/development.md", "development"),
+    ("examples/README.md", "examples"),
 ]
-
-# German is the default language of the site and lives at the root, English lives under /en/
-LANGUAGES = {
-    "de": {"prefix": "", "content": SITE / "content" / "de" / "docs"},
-    "en": {"prefix": "/en", "content": SITE / "content" / "en" / "docs"},
-}
 
 # Presentations: (name of the folder under static/slides, PDF in the repository build output)
 PRESENTATIONS = [("imms-rion-inor", "Praesentation/imms-rion-inor.pdf")]
@@ -56,60 +49,50 @@ LINK = re.compile(r"(?<!!)\[([^\]]*)\]\(([^)\s]+)\)")
 PROBLEMS: list[str] = []
 
 
-def route(source: str, target: str, lang: str) -> str:
-    """Rewrite a link of a documentation file so that it works on the site, in the language of the page."""
+def route(source: str, target: str) -> str:
+    """Rewrite a link of a documentation file so that it works on the site."""
     if re.match(r"^[a-z][a-z0-9+.-]*:", target) or target.startswith("#"):
         return target
     path, _, anchor = target.partition("#")
     resolved = posixpath.normpath(posixpath.join(posixpath.dirname(source), path))
-    prefix = LANGUAGES[lang]["prefix"]
-    for english, german, name, _ in DOCS:
-        if resolved in (english, german):
-            return f"{prefix}/docs/{name}/" + (f"#{anchor}" if anchor else "")
+    for src, name in DOCS:
+        if resolved == src:
+            return f"/en/docs/{name}/" + (f"#{anchor}" if anchor else "")
     if resolved in (".", ""):
-        return prefix + "/"
+        return "/en/"
     if not (ROOT / resolved).exists():
         PROBLEMS.append(f"{source}: the link {target} leads to {resolved}, which does not exist")
     kind = "tree" if (ROOT / resolved).is_dir() else "blob"
     return f"{REPO_URL}/{kind}/main/{resolved}"
 
 
-def write_fallback(target: Path, weight: int, name: str, title: str, english: str) -> None:
-    """A German page for a document that is not translated yet: the English text under a short note."""
-    text = (ROOT / english).read_text(encoding="utf-8")
-    match = re.match(r"#\s+(.+?)\s*\n", text)
-    body = LINK.sub(lambda m: f"[{m.group(1)}]({route(english, m.group(2), 'de')})", text[match.end():] if match else text)
-    note = ('{{< callout type="info" >}}\nDiese Seite ist noch nicht ins Deutsche übersetzt, hier steht die '
-            'englische Fassung.\n{{< /callout >}}\n\n')
-    front = f'---\ntitle: "{title}"\nweight: {weight}\n---\n'
-    (target / f"{name}.md").write_text(front + note + body.lstrip("\n"), encoding="utf-8")
-
-
 def sync_docs() -> None:
-    stubs = []
-    for lang, config in LANGUAGES.items():
-        target_dir = config["content"]
-        target_dir.mkdir(parents=True, exist_ok=True)
-        for old in target_dir.glob("*.md"):
-            if old.name != "_index.md":
-                old.unlink()
-        for weight, (english, german, name, german_title) in enumerate(DOCS, start=1):
-            source = english if lang == "en" else german
-            if not (ROOT / source).is_file():
-                if lang == "en":
-                    sys.exit(f"{source}: not found")
-                write_fallback(target_dir, weight, name, german_title, english)
-                stubs.append(name)
-                continue
-            text = (ROOT / source).read_text(encoding="utf-8")
-            match = re.match(r"#\s+(.+?)\s*\n", text)
-            if not match:
-                sys.exit(f"{source}: no title on the first line")
-            title = match.group(1).replace('"', '\\"')
-            body = LINK.sub(lambda m: f"[{m.group(1)}]({route(source, m.group(2), lang)})", text[match.end():])
-            front = f'---\ntitle: "{title}"\nweight: {weight}\n---\n'
-            (target_dir / f"{name}.md").write_text(front + body.lstrip("\n"), encoding="utf-8")
-    print(f"docs: {len(DOCS)} pages in two languages, {len(stubs)} German pages are not translated yet")
+    target_dir = SITE / "content" / "en" / "docs"
+    target_dir.mkdir(parents=True, exist_ok=True)
+    for old in target_dir.glob("*.md"):
+        if old.name != "_index.md":
+            old.unlink()
+    titles: dict[str, str] = {}
+    for weight, (source, name) in enumerate(DOCS, start=1):
+        text = (ROOT / source).read_text(encoding="utf-8")
+        match = re.match(r"#\s+(.+?)\s*\n", text)
+        if not match:
+            sys.exit(f"{source}: no title on the first line")
+        title = match.group(1).replace('"', '\\"')
+        body = LINK.sub(lambda m: f"[{m.group(1)}]({route(source, m.group(2))})", text[match.end():])
+        front = f'---\ntitle: "{title}"\nweight: {weight}\n---\n'
+        (target_dir / f"{name}.md").write_text(front + body.lstrip("\n"), encoding="utf-8")
+        titles[name] = title
+    # The old German addresses of the documentation forward to the English pages, so existing links keep working.
+    # The pages are kept apart from the English ones, so the language switch does not pair them.
+    forward_dir = SITE / "content" / "de" / "forward"
+    shutil.rmtree(forward_dir, ignore_errors=True)
+    forward_dir.mkdir(parents=True)
+    for _, name in DOCS:
+        front = (f'---\ntitle: "{titles[name]}"\ntype: redirect\nurl: /docs/{name}/\ntarget: /en/docs/{name}/\n'
+                 f'sitemap:\n  disable: true\nbuild:\n  list: never\n---\n')
+        (forward_dir / f"{name}.md").write_text(front, encoding="utf-8")
+    print(f"docs: {len(DOCS)} pages, {len(DOCS)} forwards from the German addresses")
     if PROBLEMS:
         sys.exit("broken links:\n  " + "\n  ".join(PROBLEMS))
 

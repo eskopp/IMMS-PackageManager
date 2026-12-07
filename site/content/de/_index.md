@@ -3,7 +3,7 @@ title: RION und INOR
 layout: hextra-home
 ---
 
-{{< hextra/hero-badge link="docs/security/" >}}
+{{< hextra/hero-badge link="/en/docs/security/" >}}
   <span>Mit KI-Unterstützung erstellt</span>
   {{< icon name="arrow-circle-right" attributes="height=14" >}}
 {{< /hextra/hero-badge >}}
@@ -31,27 +31,27 @@ layout: hextra-home
   {{< hextra/feature-card
     title="Abhängigkeiten mit Lockfile"
     subtitle="RION löst Abhängigkeiten auf, meldet Konflikte vor dem Herunterladen und schreibt einen Stand in eine Sperrdatei, die sich genau wiederholen lässt."
-    link="docs/dependency-resolution/"
+    link="/en/docs/dependency-resolution/"
   >}}
   {{< hextra/feature-card
     title="Parallele Versionen"
     subtitle="Zwei Prozessgenerationen derselben Bibliothek liegen nebeneinander. Eine neue Version überschreibt die alte nie."
-    link="docs/package-format/"
+    link="/en/docs/package-format/"
   >}}
   {{< hextra/feature-card
     title="Geprüfte Installation"
     subtitle="Die Prüfsumme wird verglichen und das Archiv vor dem Auspacken geprüft. Die Installation ist ganz oder gar nicht, bei einem Abbruch bleibt nichts zurück."
-    link="docs/security/"
+    link="/en/docs/security/"
   >}}
   {{< hextra/feature-card
     title="Rollen und Rechte"
     subtitle="Rollen, Rechte je Paket, sofort sperrbare Konten und ein Protokoll aller wichtigen Aktionen auf dem Server."
-    link="docs/api/"
+    link="/en/docs/api/"
   >}}
   {{< hextra/feature-card
     title="Betrieb mit Docker"
     subtitle="INOR läuft als Container hinter einem HTTPS-Proxy, das fertige Image gibt es auf ghcr.io. Sicherung und Wiederherstellung sind beschrieben und im Praxistest ausprobiert."
-    link="docs/docker/"
+    link="/en/docs/docker/"
   >}}
   {{< hextra/feature-card
     title="Getestet"
@@ -84,7 +84,7 @@ rion list
 rion check
 ```
 
-Die ganze Anleitung steht im [Schnellstart](docs/quickstart/).
+Die ganze Anleitung steht im [Schnellstart](/en/docs/quickstart/) (auf Englisch).
 
 ## Was es gibt
 
