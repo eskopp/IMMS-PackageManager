@@ -7,26 +7,33 @@
   {{- if strings.HasSuffix .Name ".png" -}}{{- $images = $images | append .Name -}}{{- end -}}
 {{- end -}}
 {{- $count := len $images -}}
+{{- $en := eq .Page.Language.Lang "en" -}}
+{{- $lStage := cond $en "Slides, turn pages with the arrow keys" "Folien, mit den Pfeiltasten blättern" -}}
+{{- $lPrev := cond $en "Previous slide" "Vorherige Folie" -}}
+{{- $lNext := cond $en "Next slide" "Nächste Folie" -}}
+{{- $lFull := cond $en "Full screen" "Vollbild" -}}
+{{- $lFullBtn := cond $en "Full screen (F)" "Vollbild (F)" -}}
+{{- $lPdf := cond $en "Download PDF" "PDF herunterladen" -}}
 <div class="rs" data-count="{{ $count }}">
-  <div class="rs-stage" tabindex="0" aria-label="Folien, mit den Pfeiltasten blättern">
+  <div class="rs-stage" tabindex="0" aria-label="{{ $lStage }}">
     {{- range $i, $name := $images }}
     {{- $text := replaceRE `\s+` " " (readFile (printf "%s/%s" $path (replaceRE `\.png$` ".txt" $name))) | strings.TrimSpace }}
     <figure class="rs-slide" data-n="{{ add $i 1 }}">
-      <img src="/slides/{{ $dir }}/{{ $name }}" alt="Folie {{ add $i 1 }} von {{ $count }}: {{ $text }}" loading="{{ if eq $i 0 }}eager{{ else }}lazy{{ end }}" decoding="async">
+      <img src="/slides/{{ $dir }}/{{ $name }}" alt="{{ cond $en "Slide" "Folie" }} {{ add $i 1 }} {{ cond $en "of" "von" }} {{ $count }}: {{ $text }}" loading="{{ if eq $i 0 }}eager{{ else }}lazy{{ end }}" decoding="async">
     </figure>
     {{- end }}
   </div>
   <div class="rs-bar">
-    <button type="button" class="rs-btn" data-act="prev" aria-label="Vorherige Folie">&larr;</button>
+    <button type="button" class="rs-btn" data-act="prev" aria-label="{{ $lPrev }}">&larr;</button>
     <span class="rs-count" aria-live="polite"><span class="rs-cur">1</span> / {{ $count }}</span>
-    <button type="button" class="rs-btn" data-act="next" aria-label="Nächste Folie">&rarr;</button>
+    <button type="button" class="rs-btn" data-act="next" aria-label="{{ $lNext }}">&rarr;</button>
     <span class="rs-gap"></span>
-    <button type="button" class="rs-btn" data-act="full" aria-label="Vollbild">Vollbild (F)</button>
+    <button type="button" class="rs-btn" data-act="full" aria-label="{{ $lFull }}">{{ $lFullBtn }}</button>
     {{- if $pdf }}
-    <a class="rs-btn" href="{{ $pdf }}" download>PDF herunterladen</a>
+    <a class="rs-btn" href="{{ $pdf }}" download>{{ $lPdf }}</a>
     {{- end }}
   </div>
-  <p class="rs-hint">Pfeiltasten oder Leertaste zum Blättern, <kbd>Pos1</kbd> und <kbd>Ende</kbd> für Anfang und Ende, <kbd>F</kbd> für Vollbild. Die Adresse merkt sich die Folie, zum Beispiel <code>#5</code>.</p>
+  <p class="rs-hint">{{ if $en }}Arrow keys or space to turn pages, <kbd>Home</kbd> and <kbd>End</kbd> for the first and last slide, <kbd>F</kbd> for full screen. The address remembers the slide, for example <code>#5</code>.{{ else }}Pfeiltasten oder Leertaste zum Blättern, <kbd>Pos1</kbd> und <kbd>Ende</kbd> für Anfang und Ende, <kbd>F</kbd> für Vollbild. Die Adresse merkt sich die Folie, zum Beispiel <code>#5</code>.{{ end }}</p>
 </div>
 
 <style>

@@ -1,5 +1,6 @@
 ---
 title: Dokumente
+translationKey: documents
 ---
 
 Diese Dokumente sind in LaTeX geschrieben, der Quelltext liegt im Repository. Die PDFs stehen nicht im Repository. GitHub Actions baut sie bei jeder Änderung neu, deshalb sind sie immer auf dem Stand des Quelltexts. Sie sind auf Deutsch.
