@@ -1,7 +1,6 @@
 baseURL: https://rion.erikskopp.de/
-title: RION und INOR
-locale: de
 defaultContentLanguage: de
+defaultContentLanguageInSubdir: false
 enableRobotsTXT: true
 enableGitInfo: false
 
@@ -16,26 +15,67 @@ markup:
   highlight:
     noClasses: false
 
-menu:
-  main:
-    - name: Dokumentation
-      pageRef: /docs
-      weight: 1
-    - name: Präsentationen
-      pageRef: /slides
-      weight: 2
-    - name: Dokumente
-      pageRef: /dokumente
-      weight: 3
-    - name: Suche
-      weight: 4
-      params:
-        type: search
-    - name: GitHub
-      weight: 5
-      url: https://github.com/eskopp/IMMS-PackageManager
-      params:
-        icon: github
+languages:
+  de:
+    label: Deutsch
+    locale: de
+    weight: 1
+    title: RION und INOR
+    contentDir: content/de
+    menus:
+      main:
+        - name: Dokumentation
+          pageRef: /docs
+          weight: 1
+        - name: Präsentationen
+          pageRef: /slides
+          weight: 2
+        - name: Dokumente
+          pageRef: /dokumente
+          weight: 3
+        - name: Suche
+          weight: 4
+          params:
+            type: search
+        - name: Sprache
+          weight: 5
+          params:
+            type: language-switch
+        - name: GitHub
+          weight: 6
+          url: https://github.com/eskopp/IMMS-PackageManager
+          params:
+            icon: github
+  en:
+    label: English
+    locale: en
+    weight: 2
+    title: RION and INOR
+    contentDir: content/en
+    menus:
+      main:
+        - name: Documentation
+          pageRef: /docs
+          weight: 1
+        - name: Presentations
+          pageRef: /slides
+          weight: 2
+        - name: Documents
+          pageRef: /documents
+          weight: 3
+        - name: Search
+          weight: 4
+          params:
+            type: search
+        - name: Language
+          weight: 5
+          params:
+            type: language-switch
+        - name: GitHub
+          weight: 6
+          url: https://github.com/eskopp/IMMS-PackageManager
+          params:
+            icon: github
 
 params:
   navbar:
