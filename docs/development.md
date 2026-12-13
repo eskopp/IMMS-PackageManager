@@ -57,7 +57,7 @@ GitHub Actions workflows live in `.github/workflows/`:
 | `rion.yml` | on changes to `rion/` or `examples/` | Tests on Python 3.10 then 3.13, builds wheel and sdist, checks them |
 | `inor.yml` | on changes to `inor/` | Tests on Python 3.10 then 3.13, builds wheel and sdist, builds the image for amd64 and arm64 without pushing |
 | `e2e.yml` | on changes to either package | The end-to-end test |
-| `docs-pdf.yml` | on changes to `docs/`, `Praesentation/`, `presentation-web/`, `site/`, `examples/` or the tests | Builds the five PDFs, tests the web presentation (Playwright), builds the project page and keeps the PDFs as an artifact. On `main` it also deploys the page to GitHub Pages |
+| `docs-pdf.yml` | on changes to `docs/`, `Praesentation/`, `presentation-web/`, `site/`, `examples/` or the tests | Builds the five PDFs, tests the web presentation (Playwright), builds the project page and keeps the PDFs as an artifact. On `main` it also deploys the page to GitHub Pages and copies the PDFs to the Nextcloud (folder `Projects/IMMS-PackageManager`, needs the secrets `NEXTCLOUD_USER` and `NEXTCLOUD_APP_PASSWORD`) |
 
 Steps run one after another inside a single job per workflow so the log reads top to bottom.
 
