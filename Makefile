@@ -47,7 +47,7 @@ PROTOCOL_DEPS := $(call sources,$(PROTOCOL_DIR),! -name Testprotokoll.pdf) \
 COMPARISON_DEPS := $(call sources,$(COMPARISON_DIR),! -name Vergleich.pdf) $(SPEC_DIR)/vorspann.tex $(wildcard $(SPEC_DIR)/images/*) $(STAND_TEX)
 TEST_FILES := $(wildcard rion/tests/*.py inor/tests/*.py tests/e2e/*.py)
 
-.PHONY: FORCE all pdf presentation spec specs lastenheft pflichtenheft testprotokoll vergleich site serve clean help
+.PHONY: FORCE all pdf presentation web-presentation spec specs lastenheft pflichtenheft testprotokoll vergleich site serve clean help
 
 all: presentation spec testprotokoll vergleich
 pdf: all
@@ -65,10 +65,17 @@ testprotokoll: $(PROTOCOL_PDF)
 
 vergleich: $(COMPARISON_PDF)
 
-# The project page: needs hugo, Go and poppler (pdftoppm). It builds all PDFs first.
-site: all
+# The web presentation (Reveal.js) is built on its own, it needs Node.js 22 or newer.
+web-presentation:
+	@cd presentation-web && npm ci --silent && node scripts/build.mjs
+
+# The project page: needs hugo, Go, poppler (pdftoppm) and Node.js. It builds all PDFs first.
+# Hugo does not know the web presentation, it is copied into the page afterwards.
+site: all web-presentation
 	@python3 site/prepare.py
 	@hugo --source site --minify
+	@rm -rf site/public/presentation && mkdir site/public/presentation
+	@cp -r presentation-web/dist/. site/public/presentation/
 
 serve: all
 	@python3 site/prepare.py
@@ -122,7 +129,7 @@ clean:
 	@for dir in $(PRESENTATION_DIR) $(SPEC_DIR) $(PROTOCOL_DIR) $(COMPARISON_DIR); do \
 		for ext in $(AUX); do rm -f $$dir/*.$$ext; done; \
 	done
-	@rm -rf site/public site/resources site/static/slides site/static/pdf
+	@rm -rf site/public site/resources site/static/slides site/static/pdf presentation-web/dist
 	@rm -f $(PRESENTATION_PDF) $(LASTENHEFT_PDF) $(PFLICHTENHEFT_PDF) $(PROTOCOL_PDF) $(COMPARISON_PDF) $(GENERATED)
 
 help:
@@ -135,6 +142,7 @@ help:
 		'  make pflichtenheft  Build Pflichtenheft.pdf' \
 		'  make testprotokoll  Build Testprotokoll.pdf' \
 		'  make vergleich      Build Vergleich.pdf' \
+		'  make web-presentation  Build presentation-web/dist (Reveal.js, needs Node.js)' \
 		'  make site           Build the project page into site/public' \
 		'  make serve          Show the project page at http://localhost:1313' \
 		'  make clean          Remove the PDFs, generated files and LaTeX helper files' \

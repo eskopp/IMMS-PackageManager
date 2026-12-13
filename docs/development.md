@@ -57,7 +57,7 @@ GitHub Actions workflows live in `.github/workflows/`:
 | `rion.yml` | on changes to `rion/` or `examples/` | Tests on Python 3.10 then 3.13, builds wheel and sdist, checks them |
 | `inor.yml` | on changes to `inor/` | Tests on Python 3.10 then 3.13, builds wheel and sdist, builds the image for amd64 and arm64 without pushing |
 | `e2e.yml` | on changes to either package | The end-to-end test |
-| `docs-pdf.yml` | on changes to `docs/`, `Praesentation/`, `site/`, `examples/` or the tests | Builds the five PDFs and the project page and keeps the PDFs as an artifact. On `main` it also deploys the page to GitHub Pages |
+| `docs-pdf.yml` | on changes to `docs/`, `Praesentation/`, `presentation-web/`, `site/`, `examples/` or the tests | Builds the five PDFs, tests the web presentation (Playwright), builds the project page and keeps the PDFs as an artifact. On `main` it also deploys the page to GitHub Pages |
 
 Steps run one after another inside a single job per workflow so the log reads top to bottom.
 
@@ -85,7 +85,7 @@ repository:
 
 ```bash
 make all        # all five PDFs (needs LaTeX with KOMA-Script and lmodern, and Ghostscript)
-make site       # the project page into site/public (needs Hugo, Go and poppler)
+make site       # the project page into site/public (needs Hugo, Go, poppler and Node.js)
 make serve      # show the project page at http://localhost:1313
 make clean      # remove every build result
 make help
@@ -98,6 +98,10 @@ workflow does the same on GitHub and deploys the project page on `main`. The pag
 https://rion.erikskopp.de, built with Hugo and Hextra from `site/`; `site/prepare.py` copies
 `docs/*.md`, renders the slides of the presentation as images and copies the PDFs.
 
+The presentation also exists as a web presentation (Reveal.js) in `presentation-web/`. It is
+independent of Hugo, has its own tests and is added to the page at `/presentation/`, see
+[presentation-web/README.md](../presentation-web/README.md).
+
 ## Repository layout
 
 ```text
@@ -107,6 +111,7 @@ examples/        synthetic demo packages and their build script
 tests/e2e/       end-to-end test
 docs/            documentation (Markdown) and the LaTeX documents (spezifikation/, testprotokoll/, vergleich/)
 Praesentation/   the presentation (LaTeX, Beamer)
+presentation-web/ the presentation as a web page (Reveal.js, npm, Playwright tests)
 site/            the project page (Hugo, Hextra)
 Makefile         builds the documents and the project page
 client/ server/  historical 2022 project, frozen, do not use
