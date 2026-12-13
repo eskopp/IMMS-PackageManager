@@ -1,0 +1,25 @@
+% Source of src/figures/install-flow.svg. The TikZ code is the one of ../../Praesentation/imms-rion-inor.tex.
+\documentclass[tikz,border=4pt,11pt]{standalone}
+\input{figure-styles}
+\begin{document}
+\begin{tikzpicture}
+    \node[flow] (a) at (0,0) {Anforderung auflösen};
+    \node[dec] (b) at (2.7,0) {Konflikt?};
+    \node[flow] (c) at (5.4,0) {Laden ins Staging};
+    \node[dec] (d) at (8.1,0) {Prüfung\\ok?};
+    \node[flow] (e) at (10.8,0) {Entpacken};
+    \node[flow] (f) at (13.2,0) {Einsetzen und eintragen};
+    \node[ok, text width=1.1cm] (g) at (15.3,0) {Fertig};
+    \draw[arr] (a) -- (b);
+    \draw[arr] (b) -- node[above, lab] {nein} (c);
+    \draw[arr] (c) -- (d);
+    \draw[arr] (d) -- node[above, lab] {ja} (e);
+    \draw[arr] (e) -- (f);
+    \draw[arr] (f) -- (g);
+    \node[bad, text width=2.0cm] (x) at (2.7,-2.0) {Abbruch, nichts geladen};
+    \node[bad, text width=2.0cm] (y) at (8.1,-2.0) {Rückbau, nichts bleibt};
+    \draw[arr, red!70!black] (b) -- node[right, lab] {ja} (x);
+    \draw[arr, red!70!black] (d) -- node[right, lab] {nein} (y);
+    \draw[arr, red!70!black, dashed] (f.south) |- node[pos=0.75, above, lab] {Fehler beim Einsetzen} (y.east);
+  \end{tikzpicture}
+\end{document}

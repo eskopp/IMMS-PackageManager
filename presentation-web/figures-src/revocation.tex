@@ -1,0 +1,17 @@
+% Source of src/figures/revocation.svg. The TikZ code is the one of ../../Praesentation/imms-rion-inor.tex.
+\documentclass[tikz,border=4pt,11pt]{standalone}
+\input{figure-styles}
+\begin{document}
+\begin{tikzpicture}
+    \node[flow, text width=2.2cm] (u) at (0,0) {Nutzer\\(RION)};
+    \node[flow, text width=2.2cm] (s) at (5.5,0) {INOR};
+    \node[flow, text width=2.2cm] (a) at (11,0) {Administrator};
+    \foreach \n in {u,s,a} \draw[dashed, gray] (\n.south) -- ++(0,-4.4);
+    \draw[arr] (0,-1.1) -- node[above, lab] {Anfrage mit Token} (5.5,-1.1);
+    \draw[arr, TUIl-green] (5.5,-1.5) -- node[above, lab] {200 OK} (0,-1.5);
+    \draw[arr] (11,-2.2) -- node[above, lab] {Konto sperren} (5.5,-2.2);
+    \node[flow, text width=2.6cm] at (5.5,-2.85) {Alle Token des Nutzers widerrufen};
+    \draw[arr] (0,-3.6) -- node[above, lab] {Anfrage mit demselben Token} (5.5,-3.6);
+    \draw[arr, red!70!black] (5.5,-4.0) -- node[above, lab] {401} (0,-4.0);
+  \end{tikzpicture}
+\end{document}

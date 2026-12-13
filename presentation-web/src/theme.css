@@ -1,0 +1,391 @@
+/* Design of the Beamer slides (TU Ilmenau theme). The slide is 1280 x 720 px, 1 pt of the PDF is 2.82 px. */
+
+@font-face { font-family: Arimo; font-weight: 400; font-style: normal; src: url(vendor/fonts/arimo-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Arimo; font-weight: 400; font-style: italic; src: url(vendor/fonts/arimo-latin-400-italic.woff2) format("woff2"); }
+@font-face { font-family: Arimo; font-weight: 700; font-style: normal; src: url(vendor/fonts/arimo-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: Arimo; font-weight: 700; font-style: italic; src: url(vendor/fonts/arimo-latin-700-italic.woff2) format("woff2"); }
+@font-face { font-family: Typewriter; src: url(vendor/katex/dist/fonts/KaTeX_Typewriter-Regular.woff2) format("woff2"); }
+
+:root {
+  --orange: #ff7900;
+  --blue: #003359;
+  --green: #00747a;
+  --grey: #a5a5a5;
+  --blue-10: #e6ebee;
+  --orange-10: #fff2e6;
+  --text: 30.4px;
+  --small: 27.8px;
+  --foot: 24.8px;
+  --margin: 65px;
+}
+
+/* No animations and no transitions, anywhere */
+*, *::before, *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #1c1c1c;
+}
+
+.reveal {
+  font-family: Arimo, Arial, Helvetica, sans-serif;
+  font-size: var(--text);
+  color: var(--blue);
+}
+
+.reveal .slides {
+  text-align: left;
+}
+
+.reveal .slides > section {
+  width: 1280px;
+  height: 720px;
+  box-sizing: border-box;
+  padding: 0;
+  background: #fff;
+  overflow: hidden;
+}
+
+strong { font-weight: 700; }
+em { font-style: italic; }
+
+h1, h2 {
+  margin: 0;
+  font-weight: 700;
+  text-transform: none;
+}
+
+.reveal h2 {
+  position: absolute;
+  left: var(--margin);
+  top: 8px;
+  font-size: 50px;
+  line-height: 1.2;
+  color: var(--orange);
+}
+
+.subtitle {
+  position: absolute;
+  left: var(--margin);
+  top: 91px;
+  margin: 0;
+  font-size: 36.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.content {
+  position: absolute;
+  left: var(--margin);
+  right: 35px;
+  top: 145px;
+  bottom: 100px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.content > * {
+  flex: none;
+}
+
+.content p {
+  margin: 0;
+}
+
+.small { font-size: var(--small); line-height: 1.35; }
+.foot { font-size: var(--foot); line-height: 1.35; }
+.note { font-size: 22px; line-height: 1.35; }
+.centered { text-align: center; }
+.heading { margin: 0 0 12px !important; font-weight: 700; }
+.spaced { margin-top: 18px; }
+.signature { margin-top: 70px !important; font-size: var(--foot); color: var(--grey); }
+
+.reveal ul {
+  display: block;
+  margin: 0 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.reveal li {
+  position: relative;
+  margin: 0 0 13px;
+  padding-left: 32px;
+  line-height: 1.4;
+}
+
+.reveal li::before {
+  content: "•";
+  position: absolute;
+  left: 4px;
+  color: var(--orange);
+}
+
+.columns {
+  display: flex;
+  gap: 65px;
+  align-items: flex-start;
+}
+
+.columns > * { flex-grow: 0; flex-shrink: 0; }
+.columns .wide { flex: 0 0 636px; }
+.columns .narrow { flex: 0 0 419px; margin-top: 8px; }
+.columns.blocks { gap: 32px; }
+
+.stack { display: flex; flex-direction: column; gap: 26px; }
+
+.block {
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--blue-10);
+  font-size: var(--small);
+  line-height: 1.3;
+}
+
+.block-title {
+  padding: 4px 12px 6px;
+  color: #fff;
+  background: var(--blue);
+  font-size: var(--text);
+}
+
+.block-body {
+  padding: 10px 26px 14px 12px;
+}
+
+.block-body ul { margin: 0; }
+.block-body li { margin-bottom: 11px; }
+.block-body li:last-child { margin-bottom: 0; }
+
+.block.alert { background: var(--orange-10); }
+.block.alert .block-title { background: var(--orange); }
+
+.reveal pre, .reveal code {
+  font-family: Typewriter, "Courier New", monospace;
+}
+
+.code {
+  width: auto;
+  margin: 0 0 14px;
+  font-size: 25px;
+  line-height: 1.42;
+  box-shadow: none;
+  text-align: left;
+}
+
+.code code {
+  padding: 0;
+  max-height: none;
+  overflow: visible;
+}
+
+.reveal p code {
+  font-size: 0.85em;
+}
+
+.grid {
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--small);
+  line-height: 1.3;
+}
+
+.grid th {
+  padding: 0 0 8px;
+  text-align: left;
+  font-weight: 700;
+  border-bottom: 2px solid var(--blue);
+}
+
+.grid td {
+  padding: 2px 34px 0 0;
+  vertical-align: top;
+}
+
+.grid thead tr:last-child th { padding-bottom: 14px; }
+.grid thead + tbody tr:first-child td { padding-top: 14px; }
+.grid tbody.loose td { padding-bottom: 12px; }
+.grid tbody.tight td { padding-bottom: 5px; }
+.grid th { padding-right: 34px; }
+.grid th:last-child, .grid td:last-child { padding-right: 0; }
+
+.steps {
+  border-collapse: collapse;
+  font-size: var(--small);
+  margin-bottom: 14px;
+}
+
+.steps td {
+  padding: 4px 0 8px;
+  vertical-align: baseline;
+  border: 0;
+}
+
+.steps td:first-child { width: 73px; }
+.steps td:nth-child(2) { width: 514px; }
+.steps td:nth-child(3) { white-space: nowrap; }
+
+.reveal .katex { font-size: 1em; }
+
+.figure {
+  display: block;
+  margin: 0 auto 24px;
+}
+
+.small-code { font-size: 22px; margin: 10px 0 18px; }
+.note code { font-size: 1.25em; }
+
+.footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 88px;
+  font-size: 15px;
+  color: var(--grey);
+}
+
+.footer .page { position: absolute; left: var(--margin); top: 41px; }
+.footer .text { position: absolute; left: 101px; top: 41px; }
+.footer .logo { position: absolute; display: block; }
+.footer .imms { left: 772px; top: 11px; width: 160px; height: 64px; }
+.footer .tu { left: 970px; top: 10px; width: 258px; height: 61px; }
+
+.title-slide .chip {
+  position: absolute;
+  left: 0;
+  bottom: 91px;
+  width: 1280px;
+  height: auto;
+}
+
+.band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 338px;
+  height: 294px;
+  box-sizing: border-box;
+  border-top: 10px solid var(--orange);
+  background: rgba(255, 255, 255, 0.93);
+}
+
+.band h1 {
+  position: absolute;
+  left: 88px;
+  top: 78px;
+  font-size: 67px;
+  line-height: 1.1;
+  color: var(--orange);
+}
+
+.band h1::after {
+  content: "";
+  display: block;
+  width: 208px;
+  height: 3px;
+  margin-top: 14px;
+  background: var(--orange);
+}
+
+.band-text {
+  position: absolute;
+  left: 686px;
+  right: 60px;
+  top: 20px;
+}
+
+.band-text p { margin: 0; }
+.band-subtitle { font-size: 40.7px; font-weight: 700; line-height: 1.35; }
+.band-author { margin-top: 17px !important; font-size: var(--small); font-weight: 700; }
+.band-institute { margin-top: 3px !important; font-size: var(--foot); line-height: 1.3; }
+.band-note { margin-top: 10px !important; font-size: 22.6px; color: var(--grey); }
+
+.toolbar {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.78);
+  font: 15px/1 Arimo, Arial, sans-serif;
+  color: #fff;
+}
+
+.toolbar.idle { visibility: hidden; }
+html:fullscreen .toolbar { display: none; }
+
+.toolbar button, .toolbar a {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.toolbar button:hover, .toolbar a:hover, .toolbar button:focus-visible, .toolbar a:focus-visible {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.counter { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.noscript { margin: 2rem; color: #fff; font: 18px Arimo, Arial, sans-serif; }
+.noscript a { color: var(--orange); }
+
+.subtitle code { font-weight: 400; }
+
+.reveal ol {
+  display: block;
+  margin: 0 0 0 24px;
+  padding: 0;
+  list-style: none;
+  counter-reset: item;
+}
+
+.reveal ol li {
+  position: relative;
+  margin: 0 0 13px;
+  padding-left: 40px;
+  line-height: 1.4;
+  counter-increment: item;
+}
+
+.reveal ol li::before {
+  content: counter(item) ".";
+  position: absolute;
+  left: 4px;
+  color: var(--orange);
+}
+
+.code.big { font-size: 30px; line-height: 1.4; }
+.endpoints { margin: 0; font-size: 22.6px; line-height: 1.3; text-align: left; box-shadow: none; }
+.photo { display: block; }
+
+.last-slide .subtitle.plain { font-size: 25px; font-weight: 400; }
+.photo-note {
+  position: absolute;
+  left: var(--margin);
+  top: 168px;
+  margin: 0;
+  font-size: 17px;
+  color: var(--grey);
+}
+.last-slide .campus {
+  position: absolute;
+  left: 0;
+  bottom: 91px;
+  width: 1280px;
+  height: auto;
+}

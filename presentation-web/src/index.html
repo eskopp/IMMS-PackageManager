@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RION und INOR</title>
+  <link rel="stylesheet" href="vendor/reveal/reset.css">
+  <link rel="stylesheet" href="vendor/reveal/reveal.css">
+  <link rel="stylesheet" href="vendor/katex/dist/katex.min.css">
+  <link rel="stylesheet" href="theme.css">
+</head>
+<body data-footer="Erik Skopp | mit KI (Claude) erstellt">
+  <div class="reveal">
+    <div class="slides">
+
+      <section class="title-slide" data-section="Einstieg">
+        <img class="chip" data-bleed src="images/chip.jpg" alt="">
+        <div class="band">
+          <h1>RION und INOR</h1>
+          <div class="band-text">
+            <p class="band-subtitle">Ein Paketmanager mit Client und Server</p>
+            <p class="band-author">Erik Skopp</p>
+            <p class="band-institute">Technische Universität Ilmenau</p>
+            <p class="band-note">Mit KI-Unterstützung (Claude) erstellt</p>
+          </div>
+        </div>
+      </section>
+
+      <section data-section="Einstieg">
+        <h2>Ausgangslage</h2>
+        <p class="subtitle">Vom Studentenprojekt zum Neustart</p>
+        <div class="content">
+          <div class="columns" style="gap: 55px">
+            <ul style="flex-basis: 700px">
+              <li><strong>2022:</strong> Softwareprojekt an der TU Ilmenau in Kooperation mit IMMS, Ziel war ein eigener Paketmanager</li>
+              <li><strong>Danach:</strong> nie fertiggestellt, bekannte Bugs und Sicherheitslücken</li>
+              <li><strong>Jetzt:</strong> Idee behalten, Code neu geschrieben</li>
+              <li>Der Altstand bleibt unverändert erhalten (Tag <code>uni-2022</code>) und wird nicht verwendet</li>
+            </ul>
+            <img class="photo" src="images/chip.jpg" alt="Foto: ein Wafer mit Mikrochips, dahinter das unscharfe Gesicht eines Mitarbeiters im Reinraum" style="width: 379px">
+          </div>
+        </div>
+      </section>
+
+      <section data-section="Einstieg">
+        <h2>Entstehung dieser Arbeit</h2>
+        <p class="subtitle">Mit KI-Unterstützung erstellt</p>
+        <div class="content">
+          <ul>
+            <li>Die neue Version von RION und INOR wurde von der KI <strong>Claude</strong> (Anthropic) geschrieben, auf Anweisung von Erik Skopp</li>
+            <li>Das betrifft Quelltext, Tests, Beispielpakete, Dokumentation, Lasten- und Pflichtenheft und diese Folien</li>
+            <li>Erik Skopp hat Ziele und Anforderungen vorgegeben und die Arbeit gesteuert, er hat den Quelltext nicht von Hand geschrieben</li>
+            <li>Alles ist getestet (158 Tests), aber nicht unabhängig geprüft</li>
+            <li>Der Stand von 2022 (<code>client/</code>, <code>server/</code>) ist älter und stammt nicht von der KI</li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-section="Architektur">
+        <h2>Zwei Pakete, eine Schnittstelle</h2>
+        <p class="subtitle">Client und Server sind unabhängig installierbar</p>
+        <div class="content">
+          <img class="figure" src="figures/architecture.svg" alt="Diagramm: RION, der Client, mit CLI und Konfiguration, HTTP-Client, Auflösung und Lockfile, Archivprüfung, Installer und lokaler Datenbank. INOR, der Server, mit REST-API unter /api/v1, Rollen, Rechten und Audit-Log, Argon2id und Token-Hashes, SQLite und Archivdateien. Dazwischen ein Pfeil in beide Richtungen: REST über HTTPS mit Bearer-Token.">
+        </div>
+      </section>
+
+      <section data-section="Architektur">
+        <h2>Paketformat</h2>
+        <p class="subtitle">Ein Archiv mit Manifest, beliebiger Inhalt</p>
+        <div class="content">
+          <div class="columns" style="gap: 65px">
+            <pre class="code big" style="flex-basis: 497px">example-1.0.0.tar.gz
+|-- manifest.json
+|-- LICENSE
+|-- README.md
+`-- payload/
+    `-- example.lib</pre>
+            <pre class="code big" style="flex-basis: 592px">{
+  "format_version": 1,
+  "name": "example",
+  "version": "1.0.0",
+  "dependencies": {
+    "example-library": "&gt;=1,&lt;2"
+  }
+}</pre>
+          </div>
+          <p class="small">Versionen nach PEP 440, veröffentlichte Versionen sind unveränderlich, Zurückziehen ist möglich.</p>
+        </div>
+      </section>
+
+      <section data-section="Architektur">
+        <h2>Veröffentlichen</h2>
+        <p class="subtitle">Ablauf von <code>rion publish</code></p>
+        <div class="content">
+          <img class="figure" src="figures/publish-flow.svg" style="width: 1184px" alt="Ablaufdiagramm. RION, der Client: Archiv lokal prüfen, dann die Frage, ob das Paket da ist. Nein: Paket anlegen, dann Archiv hochladen. Ja: direkt Archiv hochladen. INOR, der Server: Hat der Nutzer das Recht publish? Nein: 403. Ist das Archiv gültig? Nein: 400. Ist die Version neu? Nein: 409. Dreimal ja: in einer Transaktion speichern. Erfolg: 201 mit SHA-256.">
+        </div>
+      </section>
+
+      <section data-section="Abhängigkeiten">
+        <h2>Eine Auflösung pro Anfrage</h2>
+        <p class="subtitle">Parallele Versionen statt stilles Ersetzen</p>
+        <div class="content">
+          <img class="figure" src="figures/resolution.svg" alt="Diagramm mit zwei Auflösungen. Erste Anfrage: demo-simmodels 1.0.0 braucht demo-pdk 1.0.0, das braucht demo-stdcells 1.1.0. Zweite Anfrage: demo-flow-config 1.0.0 braucht demo-pdk 2.0.0, das braucht demo-stdcells 2.0.0.">
+          <ul class="small">
+            <li>Jedes angeforderte Paket bekommt seine eigene Auflösung mit genau einer Version je Name</li>
+            <li>Verschiedene Anfragen dürfen verschiedene Versionen derselben Bibliothek wählen</li>
+            <li>Konflikte erscheinen vor dem ersten Download, es gibt kein Backtracking</li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-section="Abhängigkeiten">
+        <h2>Ablauf einer Installation</h2>
+        <p class="subtitle">Ganz oder gar nicht</p>
+        <div class="content">
+          <img class="figure" src="figures/install-flow.svg" style="width: 1184px" alt="Ablaufdiagramm: Anforderung auflösen, bei einem Konflikt Abbruch und nichts geladen, sonst Laden ins Staging. Ist die Prüfung nicht ok, Rückbau und nichts bleibt, sonst Entpacken, dann Einsetzen und eintragen, dann fertig. Ein Fehler beim Einsetzen führt ebenfalls zum Rückbau.">
+          <p class="small centered">Die Prüfung umfasst Größe, SHA-256 und die Struktur des Archivs. Vor dem ersten Download steht der ganze Plan. Bei jedem Fehler wird alles Verschobene und das Staging-Verzeichnis entfernt.</p>
+        </div>
+      </section>
+
+      <section data-section="Sicherheit">
+        <h2>Sicherheit von Anfang an</h2>
+        <p class="subtitle">Server und Client</p>
+        <div class="content">
+          <div class="columns" style="gap: 40px">
+            <div style="flex-basis: 545px">
+              <p class="heading">Server (INOR)</p>
+              <ul class="small">
+                <li>Passwörter mit Argon2id</li>
+                <li>Tokens nur als SHA-256-Hash gespeichert</li>
+                <li>Konto und Token bei jeder Anfrage geprüft, Sperrung wirkt sofort</li>
+                <li>Audit-Log ohne Passwörter und Tokens</li>
+                <li>Rollen plus Rechte pro Paket, Unlesbares meldet 404</li>
+              </ul>
+            </div>
+            <div style="flex-basis: 545px">
+              <p class="heading">Archive und Client (RION)</p>
+              <ul class="small">
+                <li>Prüfung vor dem Entpacken, Installation ganz oder gar nicht</li>
+                <li>Abgelehnt: Traversal, Links, Geräte, doppelte Namen</li>
+                <li>Limits für Größe, Prüfsumme SHA-256</li>
+                <li>Pakete führen keinen Code aus</li>
+                <li>Redirects nie gefolgt, HTTP nur lokal erlaubt</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section data-section="Sicherheit">
+        <h2>Sofortige Sperrung</h2>
+        <p class="subtitle">Ein gesperrter Nutzer verliert den Zugriff mit der nächsten Anfrage</p>
+        <div class="content">
+          <img class="figure" src="figures/revocation.svg" style="width: 1184px" alt="Sequenzdiagramm mit Nutzer (RION), INOR und Administrator. Der Nutzer sendet eine Anfrage mit Token, INOR antwortet 200 OK. Der Administrator sperrt das Konto, INOR widerruft alle Token des Nutzers. Die Anfrage mit demselben Token wird mit 401 abgelehnt.">
+        </div>
+      </section>
+
+      <section data-section="Sicherheit">
+        <h2>REST-API</h2>
+        <p class="subtitle">20 Endpunkte unter <code>/api/v1</code>, dazu <code>/health</code></p>
+        <div class="content">
+          <div class="columns" style="gap: 0">
+            <div style="flex-basis: 345px">
+              <p class="heading">Auth</p>
+              <pre class="endpoints">POST /auth/login
+POST /auth/logout
+GET /auth/me</pre>
+            </div>
+            <div style="flex-basis: 446px">
+              <p class="heading">Pakete</p>
+              <pre class="endpoints">GET /packages
+POST /packages
+GET /packages/{n}
+GET .../versions
+POST .../versions
+GET .../{version}
+GET .../download
+DELETE .../{version}</pre>
+            </div>
+            <div style="flex-basis: 380px">
+              <p class="heading">Admin</p>
+              <pre class="endpoints">/admin/users
+/admin/tokens
+/admin/audit
+/admin/permissions</pre>
+            </div>
+          </div>
+          <p class="small spaced">OpenAPI-Dokumentation automatisch unter <code>/docs</code>.</p>
+        </div>
+      </section>
+
+      <section data-section="Stand">
+        <h2>Qualität und Betrieb</h2>
+        <p class="subtitle">Was getestet wurde</p>
+        <div class="content">
+          <div class="columns blocks" style="margin-left: -11px">
+            <div class="stack" style="flex-basis: 563px">
+              <div class="block">
+                <div class="block-title">Tests</div>
+                <div class="block-body">RION 111, INOR 46 und ein End-to-End-Test, alle grün, auch unter Python 3.10 und 3.13. Dazu ein Praxistest auf einem echten Server</div>
+              </div>
+              <div class="block">
+                <div class="block-title">End-to-End</div>
+                <div class="block-body">Echter Server, echte Kommandos, deaktivierter Nutzer verliert sofort den Zugriff</div>
+              </div>
+            </div>
+            <div class="stack" style="flex-basis: 564px">
+              <div class="block">
+                <div class="block-title">Docker</div>
+                <div class="block-body">Nicht-Root, Healthcheck, Persistenz. Backup, Volume zerstört, Restore: identische Prüfsummen</div>
+              </div>
+              <div class="block">
+                <div class="block-title">Demo-Pakete</div>
+                <div class="block-body">Sieben synthetische Pakete mit Zyklus, Konflikt und zwei PDK-Generationen</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section data-section="Stand">
+        <h2>Was läuft und was fehlt</h2>
+        <p class="subtitle">Ehrlicher Stand</p>
+        <div class="content">
+          <div class="columns blocks" style="margin-left: -11px">
+            <div class="block" style="flex-basis: 563px">
+              <div class="block-title">Vorhanden</div>
+              <div class="block-body">
+                <ul class="small">
+                  <li>Server mit Rechten, Audit, Migrationen</li>
+                  <li>Alle 14 Client-Befehle</li>
+                  <li>Lockfile und parallele Versionen</li>
+                </ul>
+              </div>
+            </div>
+            <div class="block alert" style="flex-basis: 564px">
+              <div class="block-title">Noch offen</div>
+              <div class="block-body">
+                <ul class="small">
+                  <li>Paketsignaturen</li>
+                  <li>Mehrere Server, Offline-Cache</li>
+                  <li>Login-Ratenbegrenzung (heute nur eine Obergrenze für gleichzeitige Passwortprüfungen)</li>
+                  <li>Befunde des Praxistests auf dem Server erneut prüfen (im Code behoben)</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section data-section="Stand">
+        <h2>Ausprobieren und nächste Schritte</h2>
+        <p class="subtitle">Schnellstart</p>
+        <div class="content">
+          <div class="columns" style="gap: 55px">
+            <pre class="code" style="flex-basis: 590px">docker compose up -d
+docker compose exec inor \
+  inor user create
+
+pip install ./rion
+rion config set server.url URL
+rion login
+rion install demo-simmodels \
+  demo-flow-config</pre>
+            <ol class="small" style="flex-basis: 480px">
+              <li>Praxistest wiederholen, auch Portscan und TLS-Mindestversion</li>
+              <li>Code von einer Person prüfen lassen</li>
+              <li>Signaturen, Cache, mehrere Server prüfen</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="last-slide" data-section="Stand">
+        <h2>Vielen Dank für Ihre Aufmerksamkeit!</h2>
+        <p class="subtitle plain">Erik Skopp | Technische Universität Ilmenau</p>
+        <p class="photo-note">Bilder: Vorlage der TU Ilmenau. Software, Dokumente und Folien wurden mit KI-Unterstützung (Claude, Anthropic) erstellt.</p>
+        <img class="campus" data-bleed src="images/campus.jpg" loading="lazy" alt="Luftaufnahme des Campus der TU Ilmenau mit See, Wald und Gebäuden">
+      </section>
+
+    </div>
+  </div>
+
+  <nav class="toolbar" aria-label="Steuerung der Präsentation">
+    <button type="button" data-action="prev" aria-label="Vorherige Folie">&larr;</button>
+    <span class="counter" aria-live="polite"><span data-current>1</span> / <span data-total>1</span></span>
+    <button type="button" data-action="next" aria-label="Nächste Folie">&rarr;</button>
+    <button type="button" data-action="fullscreen">Vollbild</button>
+    <a href="../pdf/imms-rion-inor.pdf" download>PDF</a>
+    <a href="../">Projektseite</a>
+  </nav>
+
+  <noscript>
+    <p class="noscript">Die Folien brauchen JavaScript. Die Präsentation gibt es auch als <a href="../pdf/imms-rion-inor.pdf">PDF</a>.</p>
+  </noscript>
+
+  <script src="vendor/reveal/reveal.js"></script>
+  <script src="vendor/reveal/plugin/math.js"></script>
+  <script src="init.js"></script>
+</body>
+</html>

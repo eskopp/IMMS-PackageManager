@@ -1,0 +1,17 @@
+% Source of src/figures/architecture.svg. The TikZ code is the one of ../../Praesentation/imms-rion-inor.tex.
+\documentclass[tikz,border=4pt,11pt]{standalone}
+\input{figure-styles}
+\begin{document}
+\begin{tikzpicture}[>=stealth, font=\footnotesize,
+    box/.style={rounded corners=3pt, align=left, anchor=north, inner sep=3mm, text width=4.6cm, minimum height=3.3cm}]
+    \node[box, fill=TUIl-orange!20, draw=TUIl-orange] (rion) at (0,0.2) {%
+      {\normalsize\textbf{RION}} \quad Client\\[1mm]
+      CLI und Konfiguration\\ HTTP-Client\\
+      Auflösung und Lockfile\\ Archivprüfung\\ Installer, lokale Datenbank};
+    \node[box, fill=TUIl-green!15, draw=TUIl-green] (inor) at (8.2,0.2) {%
+      {\normalsize\textbf{INOR}} \quad Server\\[1mm]
+      REST-API unter \code{/api/v1}\\ Rollen, Rechte, Audit-Log\\
+      Argon2id, Token-Hashes\\ SQLite und Archivdateien};
+    \draw[<->, very thick, TUIl-blue] (rion.east) -- node[above, align=center] {REST\\über HTTPS} node[below, align=center] {Bearer-\\Token} (inor.west);
+  \end{tikzpicture}
+\end{document}
