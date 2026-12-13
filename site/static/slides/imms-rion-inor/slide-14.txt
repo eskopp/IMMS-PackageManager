@@ -1,0 +1,22 @@
+Ausprobieren und nächste Schritte
+Schnellstart
+
+
+                                                   1. Praxistest wiederholen, auch
+docker compose up -d                                  Portscan und TLS-Mindestversion
+docker compose exec inor \
+  inor user create                                 2. Code von einer Person prüfen
+                                                      lassen
+pip install ./rion
+                                                   3. Signaturen, Cache, mehrere
+rion config set server.url URL
+                                                      Server prüfen
+rion login
+rion install demo-simmodels \
+  demo-flow-config
+
+
+
+
+14 Stand | Erik Skopp | mit KI (Claude) erstellt
+

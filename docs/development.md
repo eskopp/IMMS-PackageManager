@@ -96,7 +96,7 @@ groups, the test numbers and the date ("Stand", the date of the last commit) fro
 A new test file has to be listed in `GROUPS` there, otherwise the script stops. The `docs-pdf`
 workflow does the same on GitHub and deploys the project page on `main`. The page is
 https://rion.erikskopp.de, built with Hugo and Hextra from `site/`; `site/prepare.py` copies
-`docs/*.md`, renders the slides of the presentation as images and copies the PDFs.
+`docs/*.md` and copies the PDFs.
 
 The presentation also exists as a web presentation (Reveal.js) in `presentation-web/`. It is
 independent of Hugo, has its own tests and is added to the page at `/presentation/`, see

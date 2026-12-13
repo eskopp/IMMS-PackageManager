@@ -1,0 +1,16 @@
+Ausgangslage
+Vom Studentenprojekt zum Neustart
+
+    •   2022: Softwareprojekt an der TU Ilmenau in
+        Kooperation mit IMMS, Ziel war ein eigener
+        Paketmanager
+    •   Danach: nie fertiggestellt, bekannte Bugs und
+        Sicherheitslücken
+    •   Jetzt: Idee behalten, Code neu geschrieben
+    •   Der Altstand bleibt unverändert erhalten (Tag
+        uni-2022) und wird nicht verwendet
+
+
+
+2   Einstieg | Erik Skopp | mit KI (Claude) erstellt
+

@@ -1,0 +1,20 @@
+Eine Auflösung pro Anfrage
+Parallele Versionen statt stilles Ersetzen
+
+                        demo-simmodels 1.0.0                 demo-pdk 1.0.0   demo-stdcells 1.1.0
+
+
+
+                        demo-flow-config 1.0.0               demo-pdk 2.0.0   demo-stdcells 2.0.0
+
+
+    •   Jedes angeforderte Paket bekommt seine eigene Auflösung mit genau einer Version je
+        Name
+    •   Verschiedene Anfragen dürfen verschiedene Versionen derselben Bibliothek wählen
+    •   Konflikte erscheinen vor dem ersten Download, es gibt kein Backtracking
+
+
+
+
+7   Abhängigkeiten | Erik Skopp | mit KI (Claude) erstellt
+

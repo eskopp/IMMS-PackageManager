@@ -69,7 +69,7 @@ vergleich: $(COMPARISON_PDF)
 web-presentation:
 	@cd presentation-web && npm ci --silent && node scripts/build.mjs
 
-# The project page: needs hugo, Go, poppler (pdftoppm) and Node.js. It builds all PDFs first.
+# The project page: needs hugo, Go and Node.js (and poppler for the tests of the web presentation). It builds all PDFs first.
 # Hugo does not know the web presentation, it is copied into the page afterwards.
 site: all web-presentation
 	@python3 site/prepare.py
@@ -129,7 +129,7 @@ clean:
 	@for dir in $(PRESENTATION_DIR) $(SPEC_DIR) $(PROTOCOL_DIR) $(COMPARISON_DIR); do \
 		for ext in $(AUX); do rm -f $$dir/*.$$ext; done; \
 	done
-	@rm -rf site/public site/resources site/static/slides site/static/pdf presentation-web/dist
+	@rm -rf site/public site/resources site/static/pdf presentation-web/dist
 	@rm -f $(PRESENTATION_PDF) $(LASTENHEFT_PDF) $(PFLICHTENHEFT_PDF) $(PROTOCOL_PDF) $(COMPARISON_PDF) $(GENERATED)
 
 help:

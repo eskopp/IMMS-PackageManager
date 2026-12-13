@@ -1,0 +1,25 @@
+Sofortige Sperrung
+Ein gesperrter Nutzer verliert den Zugriff mit der nächsten Anfrage
+         Nutzer
+                                                                   INOR                           Administrator
+         (RION)
+
+                                     Anfrage mit Token
+
+                                           200 OK
+
+
+                                                                                  Konto sperren
+
+
+                                                              Alle Token des
+                                                             Nutzers widerrufen
+                               Anfrage mit demselben Token
+
+                                             401
+
+
+
+
+10 Sicherheit | Erik Skopp | mit KI (Claude) erstellt
+

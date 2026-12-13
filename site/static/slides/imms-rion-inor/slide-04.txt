@@ -1,0 +1,23 @@
+Zwei Pakete, eine Schnittstelle
+Client und Server sind unabhängig installierbar
+
+
+
+          RION            Client
+                                                             REST
+                                                                       INOR     Server
+          CLI und Konfiguration
+                                                          über HTTPS   REST-API unter /api/v1
+          HTTP-Client
+                                                                       Rollen, Rechte, Audit-Log
+          Auflösung und Lockfile                            Bearer-
+                                                                       Argon2id, Token-Hashes
+          Archivprüfung                                      Token
+                                                                       SQLite und Archivdateien
+          Installer, lokale Datenbank
+
+
+
+
+4   Architektur | Erik Skopp | mit KI (Claude) erstellt
+

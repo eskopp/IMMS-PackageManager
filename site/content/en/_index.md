@@ -22,7 +22,7 @@ layout: hextra-home
 
 <div class="hx:mb-6">
 {{< hextra/hero-button text="Read the documentation" link="docs/" >}}
-{{< hextra/hero-button text="View the presentation (German)" link="slides/" style="background:transparent;color:inherit;border:1px solid currentColor;" >}}
+{{< hextra/hero-button text="View the presentation (German)" link="/presentation/" style="background:transparent;color:inherit;border:1px solid currentColor;" >}}
 </div>
 
 <div class="hx:mt-6"></div>
@@ -90,7 +90,7 @@ The full guide is in the [quickstart](docs/quickstart/).
 
 {{< cards >}}
   {{< card link="docs/" title="Documentation" subtitle="Quickstart, structure, package format, commands, interface, security and operation." icon="book-open" >}}
-  {{< card link="slides/" title="Presentations" subtitle="The slides in the browser, with arrow keys and full screen. In German." icon="presentation-chart-bar" >}}
+  {{< card link="/presentation/" title="Presentation" subtitle="The slides in the browser, with arrow keys and full screen. In German." icon="presentation-chart-bar" >}}
   {{< card link="documents/" title="Documents" subtitle="Requirements specification, functional specification, test report and the comparison with 2022 as PDF. In German." icon="document-text" >}}
 {{< /cards >}}
 

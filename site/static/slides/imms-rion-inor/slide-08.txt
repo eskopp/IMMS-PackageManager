@@ -1,0 +1,25 @@
+Ablauf einer Installation
+Ganz oder gar nicht
+
+                                                                                                                Einsetzen
+    Anforderung                               nein     Laden ins     Prüfung       ja
+                              Konflikt?                                                 Entpacken                und ein-   Fertig
+     auflösen                                           Staging        ok?
+                                                                                                                  tragen
+
+                                    ja                                    nein
+
+
+                             Abbruch,                               Rückbau,            Fehler beim Einsetzen
+                          nichts geladen                           nichts bleibt
+
+
+Die Prüfung umfasst Größe, SHA-256 und die Struktur des Archivs. Vor dem ersten Download
+ steht der ganze Plan. Bei jedem Fehler wird alles Verschobene und das Staging-Verzeichnis
+                                          entfernt.
+
+
+
+
+8    Abhängigkeiten | Erik Skopp | mit KI (Claude) erstellt
+
