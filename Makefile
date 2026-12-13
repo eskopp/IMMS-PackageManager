@@ -74,8 +74,7 @@ web-presentation:
 site: all web-presentation
 	@python3 site/prepare.py
 	@hugo --source site --minify
-	@rm -rf site/public/presentation && mkdir site/public/presentation
-	@cp -r presentation-web/dist/. site/public/presentation/
+	@mkdir -p site/public/slides && cp -r presentation-web/dist/. site/public/slides/
 
 serve: all
 	@python3 site/prepare.py

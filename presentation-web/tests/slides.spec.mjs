@@ -216,7 +216,7 @@ test.describe("math", () => {
 
 test.describe("same content as the PDF", () => {
   // Without a PDF the checks are skipped on a developer machine, in the CI a missing PDF fails them
-  test.skip(!existsSync(pdf) && !process.env.CI, "build ../presentation/javacrypt.pdf to run these checks");
+  test.skip(!existsSync(pdf) && !process.env.CI, "build ../Praesentation/imms-rion-inor.pdf to run these checks");
 
   test("one slide for every PDF page", async ({ page }) => {
     await open(page);
