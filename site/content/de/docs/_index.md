@@ -2,7 +2,7 @@
 title: Dokumentation
 ---
 
-Die technische Dokumentation von RION und INOR wird bewusst nur auf Englisch gepflegt, damit es ein Original gibt und nichts doppelt gepflegt werden muss. Die Seiten stehen unter den Karten. Lastenheft, Pflichtenheft, Testprotokoll, Vergleich und Präsentation sind deutsch, siehe [Dokumente](../dokumente/) und [Präsentationen](../slides/).
+Die technische Dokumentation von RION und INOR wird bewusst nur auf Englisch gepflegt, damit es ein Original gibt und nichts doppelt gepflegt werden muss. Die Seiten stehen unter den Karten. Lastenheft, Pflichtenheft, Testprotokoll, Vergleich und Präsentation sind deutsch, siehe [Dokumente](../dokumente/) und [Präsentation](/presentation/).
 
 {{< cards >}}
   {{< card link="/en/docs/quickstart/" title="Quickstart" subtitle="Installation und erste Schritte" >}}

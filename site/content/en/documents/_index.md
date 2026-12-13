@@ -11,7 +11,7 @@ These documents are written in LaTeX, the source is in the repository. The PDFs 
 | [Pflichtenheft](/pdf/Pflichtenheft.pdf) (functional specification) | How each requirement is implemented, with status and evidence |
 | [Testprotokoll](/pdf/Testprotokoll.pdf) (test report) | The practical test on a real server with results, findings and recommendations |
 | [Vergleich 2022 und heute](/pdf/Vergleich.pdf) (comparison) | What has changed compared to the student project of 2022 |
-| [Präsentation](/pdf/imms-rion-inor.pdf) (presentation) | The slides as PDF (in the browser under [Presentations](/en/slides/)) |
+| [Präsentation](/pdf/imms-rion-inor.pdf) (presentation) | The slides as PDF (in the browser under [Presentation](/presentation/), in German) |
 
 {{< callout type="warning" >}}
 All documents were created with AI assistance (Claude, Anthropic) on the instruction of Erik Skopp and have not yet been fully checked by a person.
