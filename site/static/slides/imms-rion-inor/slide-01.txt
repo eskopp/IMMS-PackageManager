@@ -1,10 +1,0 @@
-                                                       Ein Paketmanager mit
-                                                       Client und Server
-    RION und INOR                                      Erik Skopp
-                                                       Technische Universität Ilmenau
-                                                       Mit KI-Unterstützung (Claude) erstellt
-
-
-
-1   Einstieg | Erik Skopp | mit KI (Claude) erstellt
-

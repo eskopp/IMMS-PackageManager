@@ -1,16 +1,0 @@
-Was läuft und was fehlt
-Ehrlicher Stand
-
-Vorhanden                                          Noch offen
-     •   Server mit Rechten, Audit, Migrationen      •   Paketsignaturen
-     •   Alle 14 Client-Befehle                      •   Mehrere Server, Offline-Cache
-     •   Lockfile und parallele Versionen            •   Login-Ratenbegrenzung (heute nur
-                                                         eine Obergrenze für gleichzeitige
-                                                         Passwortprüfungen)
-                                                     •   Befunde des Praxistests auf dem
-                                                         Server erneut prüfen (im Code
-                                                         behoben)
-
-
-13 Stand | Erik Skopp | mit KI (Claude) erstellt
-

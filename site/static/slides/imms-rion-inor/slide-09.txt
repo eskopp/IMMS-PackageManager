@@ -1,18 +1,0 @@
-Sicherheit von Anfang an
-Server und Client
-Server (INOR)                                            Archive und Client (RION)
-     •   Passwörter mit Argon2id                           •   Prüfung vor dem Entpacken,
-                                                               Installation ganz oder gar nicht
-     •   Tokens nur als SHA-256-Hash
-         gespeichert                                       •   Abgelehnt: Traversal, Links, Geräte,
-                                                               doppelte Namen
-     •   Konto und Token bei jeder Anfrage
-         geprüft, Sperrung wirkt sofort                    •   Limits für Größe, Prüfsumme
-                                                               SHA-256
-     •   Audit-Log ohne Passwörter und
-         Tokens                                            •   Pakete führen keinen Code aus
-     •   Rollen plus Rechte pro Paket,                     •   Redirects nie gefolgt, HTTP nur lokal
-         Unlesbares meldet 404                                 erlaubt
-
-9   Sicherheit | Erik Skopp | mit KI (Claude) erstellt
-

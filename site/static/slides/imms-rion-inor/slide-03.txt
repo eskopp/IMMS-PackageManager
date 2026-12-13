@@ -1,15 +1,0 @@
-Entstehung dieser Arbeit
-Mit KI-Unterstützung erstellt
-
-    •   Die neue Version von RION und INOR wurde von der KI Claude (Anthropic)
-        geschrieben, auf Anweisung von Erik Skopp
-    •   Das betrifft Quelltext, Tests, Beispielpakete, Dokumentation, Lasten- und
-        Pflichtenheft und diese Folien
-    •   Erik Skopp hat Ziele und Anforderungen vorgegeben und die Arbeit gesteuert, er
-        hat den Quelltext nicht von Hand geschrieben
-    •   Alles ist getestet (158 Tests), aber nicht unabhängig geprüft
-    •   Der Stand von 2022 (client/, server/) ist älter und stammt nicht von der KI
-
-
-3   Einstieg | Erik Skopp | mit KI (Claude) erstellt
-

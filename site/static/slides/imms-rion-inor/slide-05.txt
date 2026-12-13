@@ -1,16 +1,0 @@
-Paketformat
-Ein Archiv mit Manifest, beliebiger Inhalt
-
-example-1.0.0.tar.gz                                      {
-|-- manifest.json                                             "format_version": 1,
-|-- LICENSE                                                   "name": "example",
-|-- README.md                                                 "version": "1.0.0",
-‘-- payload/                                                  "dependencies": {
-    ‘-- example.lib                                             "example-library": ">=1,<2"
-                                                              }
-                                                          }
-Versionen nach PEP 440, veröffentlichte Versionen sind unveränderlich, Zurückziehen ist
-möglich.
-
-5   Architektur | Erik Skopp | mit KI (Claude) erstellt
-

@@ -1,18 +1,0 @@
-Qualität und Betrieb
-Was getestet wurde
-
-
-Tests                                              Docker
-RION 111, INOR 46 und ein                          Nicht-Root, Healthcheck, Persistenz.
-End-to-End-Test, alle grün, auch unter             Backup, Volume zerstört, Restore:
-Python 3.10 und 3.13. Dazu ein Praxistest          identische Prüfsummen
-auf einem echten Server
-                                                   Demo-Pakete
-End-to-End                                         Sieben synthetische Pakete mit Zyklus,
-Echter Server, echte Kommandos,                    Konflikt und zwei PDK-Generationen
-deaktivierter Nutzer verliert sofort den
-Zugriff
-
-
-12 Stand | Erik Skopp | mit KI (Claude) erstellt
-
