@@ -23,6 +23,7 @@ layout: hextra-home
 <div class="hx:mb-6">
 {{< hextra/hero-button text="Dokumentation lesen" link="docs/" >}}
 {{< hextra/hero-button text="Präsentation ansehen" link="/presentation/" style="background:transparent;color:inherit;border:1px solid currentColor;" >}}
+{{< hextra/hero-button text="Präsentation als PDF" link="/pdf/imms-rion-inor.pdf" style="background:transparent;color:inherit;border:1px solid currentColor;" >}}
 </div>
 
 <div class="hx:mt-6"></div>
