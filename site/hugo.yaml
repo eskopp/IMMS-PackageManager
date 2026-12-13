@@ -28,7 +28,7 @@ languages:
           pageRef: /docs
           weight: 1
         - name: Präsentation
-          url: /presentation/
+          url: /slides/
           weight: 2
         - name: Dokumente
           pageRef: /dokumente
@@ -58,7 +58,7 @@ languages:
           pageRef: /docs
           weight: 1
         - name: Presentation (German)
-          url: /presentation/
+          url: /slides/
           weight: 2
         - name: Documents
           pageRef: /documents

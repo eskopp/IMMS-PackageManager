@@ -2,7 +2,7 @@
 
 The slides of `../Praesentation/imms-rion-inor.tex` (German) as a web page for talks in the browser. It is a small Reveal.js application and does not depend on the Hugo site. The Beamer PDF stays the second, independent form of the same talk. The two are written separately, a change in one is not copied to the other by a tool.
 
-On the project page it is published at `/presentation/`, the PDF at `/pdf/imms-rion-inor.pdf`.
+On the project page it is published at `/slides/`, the PDF at `/pdf/imms-rion-inor.pdf`.
 
 ## Run it
 
@@ -11,7 +11,7 @@ You need Node.js 22 or newer.
 ```bash
 cd presentation-web
 npm ci
-npm start      # builds dist/ and serves http://127.0.0.1:8080/presentation/
+npm start      # builds dist/ and serves http://127.0.0.1:8080/slides/
 ```
 
 `npm run build` only builds `dist/`. The folder is plain static files and also opens from the file system (`dist/index.html`). If `../Praesentation/imms-rion-inor.pdf` exists (`make presentation` in the repository root), `npm start` serves it at `/pdf/imms-rion-inor.pdf` for the download link.

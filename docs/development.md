@@ -99,7 +99,7 @@ https://rion.erikskopp.de, built with Hugo and Hextra from `site/`; `site/prepar
 `docs/*.md` and copies the PDFs.
 
 The presentation also exists as a web presentation (Reveal.js) in `presentation-web/`. It is
-independent of Hugo, has its own tests and is added to the page at `/presentation/`, see
+independent of Hugo, has its own tests and is added to the page at `/slides/`, see
 [presentation-web/README.md](../presentation-web/README.md).
 
 ## Repository layout

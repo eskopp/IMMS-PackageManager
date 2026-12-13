@@ -22,7 +22,7 @@ layout: hextra-home
 
 <div class="hx:mb-6">
 {{< hextra/hero-button text="Dokumentation lesen" link="docs/" >}}
-{{< hextra/hero-button text="Präsentation ansehen" link="/presentation/" style="background:transparent;color:inherit;border:1px solid currentColor;" >}}
+{{< hextra/hero-button text="Präsentation ansehen" link="/slides/" style="background:transparent;color:inherit;border:1px solid currentColor;" >}}
 {{< hextra/hero-button text="Präsentation als PDF" link="/pdf/imms-rion-inor.pdf" style="background:transparent;color:inherit;border:1px solid currentColor;" >}}
 </div>
 
@@ -91,7 +91,7 @@ Die ganze Anleitung steht im [Schnellstart](/en/docs/quickstart/) (auf Englisch)
 
 {{< cards >}}
   {{< card link="docs/" title="Dokumentation" subtitle="Schnellstart, Aufbau, Paketformat, Befehle, Schnittstelle, Sicherheit und Betrieb. Auf Englisch." icon="book-open" >}}
-  {{< card link="/presentation/" title="Präsentation" subtitle="Die Folien im Browser, mit Pfeiltasten und Vollbild." icon="presentation-chart-bar" >}}
+  {{< card link="/slides/" title="Präsentation" subtitle="Die Folien im Browser, mit Pfeiltasten und Vollbild." icon="presentation-chart-bar" >}}
   {{< card link="dokumente/" title="Dokumente" subtitle="Lastenheft, Pflichtenheft, Testprotokoll und der Vergleich mit 2022 als PDF." icon="document-text" >}}
 {{< /cards >}}
 

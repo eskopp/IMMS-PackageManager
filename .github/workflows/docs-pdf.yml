@@ -3,7 +3,7 @@ name: docs-pdf
 # Builds the LaTeX documents and the project page (rion.erikskopp.de). The PDFs are not stored in the repository,
 # they are build results, kept as a workflow artifact and offered on the project page.
 # The web presentation (presentation-web/, Reveal.js) is built and tested on its own and then added to the page
-# under /presentation/. A failing test fails this workflow.
+# under /slides/. A failing test fails this workflow.
 
 on:
   push:
@@ -148,19 +148,21 @@ jobs:
 
       - name: Add the web presentation to the project page
         run: |
-          mkdir site/public/presentation
-          cp -r presentation-web/dist/. site/public/presentation/
+          mkdir -p site/public/slides
+          cp -r presentation-web/dist/. site/public/slides/
 
       - name: Check the built page
         run: |
-          test -f site/public/presentation/index.html
-          test -f site/public/slides/index.html
+          # /slides/ is the web presentation, the other pages are redirects from the old addresses
+          grep -q 'class="reveal"' site/public/slides/index.html
           test -f site/public/slides/imms-rion-inor/index.html
           test -f site/public/en/slides/index.html
           test -f site/public/en/slides/imms-rion-inor/index.html
+          test -f site/public/presentation/index.html
           test -f site/public/pdf/imms-rion-inor.pdf
-          # No page may still link to the old viewer (the redirect pages are the only ones left under /slides/)
-          if grep -rlE 'href=["'"'"']?(/en)?/?slides/' site/public --include=index.html --exclude-dir=slides; then exit 1; fi
+          # The menu and the start pages lead to /slides/
+          grep -q 'href=/slides/' site/public/index.html
+          grep -q 'href=/slides/' site/public/en/index.html
 
       - name: Keep the project page for deployment
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
