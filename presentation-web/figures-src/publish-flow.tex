@@ -1,0 +1,32 @@
+% Source of src/figures/publish-flow.svg. The TikZ code is the one of ../../Praesentation/imms-rion-inor.tex.
+\documentclass[tikz,border=4pt,11pt]{standalone}
+\input{figure-styles}
+\begin{document}
+\begin{tikzpicture}
+    \node[font=\scriptsize\bfseries, TUIl-blue, text width=1.3cm] at (-1.9,0) {RION\\Client};
+    \node[flow] (a) at (0,0) {Archiv lokal prüfen};
+    \node[dec] (b) at (2.7,0) {Paket\\da?};
+    \node[flow] (c) at (5.3,0) {Paket anlegen};
+    \node[flow] (d) at (7.8,0) {Archiv hochladen};
+    \draw[arr] (a) -- (b);
+    \draw[arr] (b) -- node[above, lab] {nein} (c);
+    \draw[arr] (c) -- (d);
+    \draw[arr] (b.north) -- ++(0,0.55) -| node[pos=0.25, above, lab] {ja} (d.north);
+    \node[font=\scriptsize\bfseries, TUIl-blue, text width=1.3cm] at (-1.9,-2.3) {INOR\\Server};
+    \node[dec] (e) at (0.6,-2.3) {Recht\\publish?};
+    \node[dec] (f) at (3.6,-2.3) {Archiv\\gültig?};
+    \node[dec] (g) at (6.6,-2.3) {Version\\neu?};
+    \node[ok, text width=2.0cm] (h) at (9.6,-2.3) {In einer Transaktion speichern};
+    \draw[arr] (d.south) -- ++(0,-0.6) -| (e.north);
+    \draw[arr] (e) -- node[above, lab] {ja} (f);
+    \draw[arr] (f) -- node[above, lab] {ja} (g);
+    \draw[arr] (g) -- node[above, lab] {ja} (h);
+    \node[bad, text width=1.0cm, minimum height=6mm] (e2) at (0.6,-3.75) {403};
+    \node[bad, text width=1.0cm, minimum height=6mm] (f2) at (3.6,-3.75) {400};
+    \node[bad, text width=1.0cm, minimum height=6mm] (g2) at (6.6,-3.75) {409};
+    \draw[arr, red!70!black] (e) -- node[right, lab] {nein} (e2);
+    \draw[arr, red!70!black] (f) -- node[right, lab] {nein} (f2);
+    \draw[arr, red!70!black] (g) -- node[right, lab] {nein} (g2);
+    \node[font=\scriptsize, anchor=west, text width=4.2cm] at (8.3,-3.75) {Erfolg: 201 mit SHA-256};
+  \end{tikzpicture}
+\end{document}

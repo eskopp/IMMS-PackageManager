@@ -1,0 +1,25 @@
+% Colours and TikZ styles shared by the figures. Same definitions as in ../../Praesentation/imms-rion-inor.tex
+% and the TUIl colour theme. Not a figure itself, make.sh skips it.
+\usepackage[T1]{fontenc}
+\usepackage[ngerman]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{sansmath}
+\usepackage{xcolor}
+\definecolor{TUIl-orange}{RGB}{255, 121, 0}
+\definecolor{TUIl-blue}{RGB}{0, 51, 89}
+\definecolor{TUIl-green}{RGB}{0, 116, 122}
+\definecolor{TUIl-grey}{RGB}{165, 165, 165}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\AtBeginDocument{\color{TUIl-blue}\sansmath}
+
+\tikzset{
+  flow/.style={rounded corners=2pt, draw=TUIl-blue, fill=TUIl-blue!8, align=center, font=\scriptsize, minimum height=9mm, inner sep=2pt, text width=1.7cm},
+  dec/.style={diamond, aspect=2, draw=TUIl-orange, fill=TUIl-orange!12, align=center, font=\scriptsize, inner sep=1pt, minimum width=1.9cm, minimum height=1.1cm},
+  ok/.style={flow, draw=TUIl-green, fill=TUIl-green!12},
+  bad/.style={flow, draw=red!70!black, fill=red!8},
+  arr/.style={-{Stealth[length=2mm]}, thick, TUIl-blue},
+  lab/.style={font=\tiny, inner sep=1.5pt}
+}

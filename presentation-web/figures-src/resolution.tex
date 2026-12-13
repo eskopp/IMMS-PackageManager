@@ -1,0 +1,16 @@
+% Source of src/figures/resolution.svg. The TikZ code is the one of ../../Praesentation/imms-rion-inor.tex.
+\documentclass[tikz,border=4pt,11pt]{standalone}
+\input{figure-styles}
+\begin{document}
+\begin{tikzpicture}[>=stealth, font=\scriptsize, node distance=6mm,
+    pkg/.style={rounded corners=2pt, draw=TUIl-blue, fill=TUIl-blue!10, minimum height=6.5mm, minimum width=3.1cm, align=center}]
+    \node[pkg] (a1) at (0,0) {demo-simmodels 1.0.0};
+    \node[pkg, right=of a1] (a2) {demo-pdk 1.0.0};
+    \node[pkg, right=of a2, fill=TUIl-orange!25, draw=TUIl-orange] (a3) {demo-stdcells 1.1.0};
+    \node[pkg] (b1) at (0,-1.2) {demo-flow-config 1.0.0};
+    \node[pkg, right=of b1] (b2) {demo-pdk 2.0.0};
+    \node[pkg, right=of b2, fill=TUIl-orange!25, draw=TUIl-orange] (b3) {demo-stdcells 2.0.0};
+    \draw[->, TUIl-blue] (a1) -- (a2); \draw[->, TUIl-blue] (a2) -- (a3);
+    \draw[->, TUIl-blue] (b1) -- (b2); \draw[->, TUIl-blue] (b2) -- (b3);
+  \end{tikzpicture}
+\end{document}
