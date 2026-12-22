@@ -234,3 +234,29 @@ jobs:
               --upload-file "$file" "$base/$NEXTCLOUD_FOLDER/$(basename "$file")"
             echo "Uploaded $(basename "$file")"
           done
+
+  # Dependabot only updates presentation-web, so its pull requests always run the build above.
+  # A merge by GITHUB_TOKEN starts no push workflow, hence the explicit run on main.
+  automerge:
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    steps:
+      - id: metadata
+        uses: dependabot/fetch-metadata@v3
+
+      - name: Merge patch and minor updates
+        if: steps.metadata.outputs.update-type != 'version-update:semver-major'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA" --body "$TITLE"
+          gh workflow run docs-pdf.yml --ref main
