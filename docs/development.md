@@ -61,6 +61,9 @@ GitHub Actions workflows live in `.github/workflows/`:
 
 Steps run one after another inside a single job per workflow so the log reads top to bottom.
 
+Patch and minor updates of Dependabot are merged by the `automerge` job of `docs-pdf.yml` once the
+build has passed. Major updates stay open for a manual review.
+
 ### Releases
 
 Nothing is published automatically. RION is not published on PyPI and will not be, this is a demo
