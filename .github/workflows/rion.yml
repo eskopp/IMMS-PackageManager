@@ -7,11 +7,6 @@ on:
   pull_request:
     paths: ["rion/**", "examples/**", ".github/workflows/rion.yml"]
   workflow_dispatch:
-    inputs:
-      publish:
-        description: "Upload the built distributions to PyPI (requires approval of the 'release' environment)"
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -56,19 +51,3 @@ jobs:
           name: rion-dist
           path: rion/dist/*
           if-no-files-found: error
-
-  publish:
-    # Never runs automatically. Start it by hand and approve the 'release' environment.
-    if: github.event_name == 'workflow_dispatch' && inputs.publish
-    needs: test-and-build
-    runs-on: ubuntu-latest
-    environment: release
-    permissions:
-      id-token: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: rion-dist
-          path: dist
-      - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1

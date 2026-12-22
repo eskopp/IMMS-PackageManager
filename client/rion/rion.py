@@ -7,7 +7,6 @@ import os.path
 from pydoc import doc
 import shutil
 import string
-import subprocess
 import tarfile
 from getpass import getpass
 from os.path import exists
@@ -366,12 +365,10 @@ class Rion:
         """
         Upgrade Rion Version
         """
-        if not Helper.testsudo():
-            subprocess.run("pip install -U rion", check=True)
-        else:
-            self.helper.error.error_message(
-                "Please execute the command with admin rights."
-            )
+        # rion is not on PyPI: installing it by name would fetch someone else's package.
+        self.helper.error.error_message(
+            "Automatic upgrade is disabled. Install RION from the repository."
+        )
 
     def manage_venv(self) -> None:
         """

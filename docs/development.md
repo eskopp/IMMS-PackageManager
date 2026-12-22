@@ -63,19 +63,15 @@ Steps run one after another inside a single job per workflow so the log reads to
 
 ### Releases
 
-Nothing is published automatically. Both `rion.yml` and `inor.yml` have a `publish` job that
-runs only when the workflow is started manually with **publish** ticked, and it waits for
-approval of the GitHub environment `release`:
-
-- RION: uploads the distributions to PyPI with trusted publishing (the PyPI project must
-  trust this repository first).
-- INOR: pushes `ghcr.io/<owner>/inor:latest` for both architectures.
+Nothing is published automatically. RION is not published on PyPI and will not be, this is a demo
+project. `inor.yml` has a `publish` job that runs only when the workflow is started manually with
+**publish** ticked, waits for approval of the GitHub environment `release` and pushes
+`ghcr.io/<owner>/inor:latest` for both architectures.
 
 The `release` environment has a required reviewer, the repository owner, so a publish waits for
 that approval. The test and build parts of these workflows have run successfully on GitHub,
 including the amd64 and arm64 image build. The INOR `publish` job has been run once by hand
-(2 December 2026) and pushed `ghcr.io/eskopp/inor:latest`, see [docker.md](docker.md). The RION
-`publish` job has never been run.
+(2 December 2026) and pushed `ghcr.io/eskopp/inor:latest`, see [docker.md](docker.md).
 
 ## Documents and project page
 
