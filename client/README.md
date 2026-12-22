@@ -4,22 +4,12 @@
 # RION
 
 ## Installation
-- ```pip install rion```
-- The Rion package can be downloaded via pip. This requires at least ``pip 21.0``.
-### Tipp
-Depending on the configuration of the Python installation, it is possible that rion was installed correctly but is outside the path. To solve this problem, please follow these steps.
 
-- ```pip uninstall rion```
-- ```export PATH="$HOME/.local/bin:$PATH"```
-- ```pip install rion```
+This folder is the unfinished client from 2022 and is kept as history. Do not use it.
 
-Finally, we uninstall the package and add the path to the default environment. After that we can install the package again. Normally a reinstallation is not necessary. But we still recommend it
+`rion` is **not published on PyPI**, so never install it from there by name: whatever appears under that name does not come from this project. The current version lives in [`rion/`](../rion) and is installed from a clone of this repository:
 
-
-### Info
-The Current Release is not a stable release. It is only used for testing and to protect the name.
-If you want to install the latest version from the source code, please use the following command.
+```bash
+python3 -m pip install ./rion
 ```
- OUTDATED
-```
-No new releases will be published until the final release.
+

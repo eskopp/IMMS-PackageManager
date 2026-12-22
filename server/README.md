@@ -6,18 +6,13 @@
 
 ## Installation
 
-- `pip install inor`
-- The inor package can be downloaded via pip. This requires at least `pip 21.0`.
+This folder is the unfinished server from 2022 and is kept as history. Do not use it.
 
-### Tipp
+`inor` is **not published on PyPI**, so never install it from there by name: whatever appears under that name does not come from this project. The current version lives in [`inor/`](../inor) and is installed from a clone of this repository:
 
-Depending on the configuration of the Python installation, it is possible that inor was installed correctly but is outside the path. To solve this problem, please follow these steps.
-
-- `pip uninstall inor`
-- `export PATH="$HOME/.local/bin:$PATH"`
-- `pip install inor`
-
-Finally, we uninstall the package and add the path to the default environment. After that we can install the package again. Normally a reinstallation is not necessary. But we still recommend it
+```bash
+python3 -m pip install ./inor
+```
 
 ## Usage
 

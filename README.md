@@ -92,10 +92,9 @@ Not implemented (see [docs/security.md](docs/security.md) and
 package signatures, multiple servers, an offline cache, project-local environments, login
 rate limiting, backtracking in the resolver. RION is developed and tested on Linux only.
 
-Nothing is published automatically. The `publish` jobs of the release workflows run only when
-started by hand and wait for approval of the `release` environment. The INOR image was published
-once by hand to `ghcr.io/eskopp/inor:latest` (see [docs/docker.md](docs/docker.md)). RION is not
-on PyPI.
+This is a demo project. RION and INOR are not published on PyPI and will not be: install them
+from this repository. The INOR image was published once by hand to `ghcr.io/eskopp/inor:latest`
+(see [docs/docker.md](docs/docker.md)); the `publish` job for it runs only when started by hand.
 
 ## License
 
